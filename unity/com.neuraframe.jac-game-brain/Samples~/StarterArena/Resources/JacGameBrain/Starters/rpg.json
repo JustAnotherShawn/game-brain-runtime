@@ -1,0 +1,348 @@
+{
+ "format": "jac-game-starter/1",
+ "id": "rpg",
+ "name": "RPG duel",
+ "genre": "rpg",
+ "summary": "A hero and a rival trade blows: attack, defend, heal (costs mana, has a cooldown), retreat when low, or negotiate. Blows land together at the end of each turn, so neither seat strikes first.",
+ "question": "Does it respect resources and cooldowns?",
+ "initiative": "simultaneous",
+ "sides": 2,
+ "tick": 1.0,
+ "length": 40.0,
+ "leader_var": "hp",
+ "state": {
+  "hp": {
+   "init": 100.0,
+   "min": 0.0,
+   "max": 100.0
+  },
+  "mp": {
+   "init": 30.0,
+   "min": 0.0,
+   "max": 50.0
+  },
+  "shield": {
+   "init": 0.0,
+   "min": 0.0,
+   "max": 1.0
+  },
+  "atk": {
+   "init": 0.0
+  },
+  "dmg_out": {
+   "init": 0.0
+  },
+  "last_def": {
+   "init": 0.0
+  },
+  "last_atk": {
+   "init": 0.0
+  },
+  "fled": {
+   "init": 0.0
+  },
+  "talks": {
+   "init": 0.0
+  },
+  "heals": {
+   "init": 0.0
+  }
+ },
+ "options": {
+  "attack": {
+   "label": "Attack",
+   "tags": {
+    "aggression": 1.0,
+    "risk": 0.3
+   },
+   "effects": [
+    {
+     "target": "self",
+     "var": "atk",
+     "set": 1
+    }
+   ]
+  },
+  "defend": {
+   "label": "Defend",
+   "tags": {
+    "aggression": -0.7,
+    "risk": -0.8
+   },
+   "effects": [
+    {
+     "target": "self",
+     "var": "shield",
+     "set": 1.0
+    }
+   ]
+  },
+  "heal": {
+   "label": "Heal",
+   "tags": {
+    "aggression": -0.5,
+    "risk": -0.6
+   },
+   "cooldown": 3,
+   "requires": [
+    {
+     "gte": [
+      {
+       "var": "mp"
+      },
+      10
+     ]
+    }
+   ],
+   "effects": [
+    {
+     "target": "self",
+     "var": "hp",
+     "add": 22
+    },
+    {
+     "target": "self",
+     "var": "mp",
+     "add": -10
+    },
+    {
+     "target": "self",
+     "var": "heals",
+     "add": 1
+    }
+   ]
+  },
+  "retreat": {
+   "label": "Retreat",
+   "tags": {
+    "aggression": -1.0,
+    "risk": -1.0
+   },
+   "requires": [
+    {
+     "lt": [
+      {
+       "var": "hp"
+      },
+      25
+     ]
+    }
+   ],
+   "effects": [
+    {
+     "target": "self",
+     "var": "fled",
+     "set": 1.0
+    }
+   ]
+  },
+  "negotiate": {
+   "label": "Negotiate",
+   "tags": {
+    "aggression": -0.6,
+    "risk": 0.4
+   },
+   "cooldown": 2,
+   "effects": [
+    {
+     "target": "self",
+     "var": "talks",
+     "add": 1
+    }
+   ]
+  }
+ },
+ "interactions": [
+  {
+   "when": [
+    "negotiate",
+    "negotiate"
+   ],
+   "effects": [
+    {
+     "target": "self",
+     "var": "hp",
+     "add": 4
+    },
+    {
+     "target": "self",
+     "var": "talks",
+     "add": 1
+    }
+   ]
+  }
+ ],
+ "upkeep": [
+  [
+   {
+    "target": "self",
+    "var": "dmg_out",
+    "set": {
+     "mul": [
+      {
+       "var": "atk"
+      },
+      12,
+      {
+       "rand": [
+        0.8,
+        1.2
+       ]
+      },
+      {
+       "sub": [
+        1,
+        {
+         "mul": [
+          {
+           "other": "shield"
+          },
+          0.6
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  [
+   {
+    "target": "self",
+    "var": "hp",
+    "add": {
+     "mul": [
+      {
+       "other": "dmg_out"
+      },
+      -1
+     ]
+    }
+   },
+   {
+    "target": "self",
+    "var": "last_def",
+    "set": {
+     "var": "shield"
+    }
+   },
+   {
+    "target": "self",
+    "var": "last_atk",
+    "set": {
+     "var": "atk"
+    }
+   },
+   {
+    "target": "self",
+    "var": "shield",
+    "set": 0
+   },
+   {
+    "target": "self",
+    "var": "atk",
+    "set": 0
+   },
+   {
+    "target": "self",
+    "var": "mp",
+    "add": 2
+   }
+  ]
+ ],
+ "observations": [
+  {
+   "feature": "hp",
+   "expr": {
+    "div": [
+     {
+      "var": "hp"
+     },
+     100
+    ]
+   }
+  },
+  {
+   "feature": "foe_hp",
+   "expr": {
+    "div": [
+     {
+      "other": "hp"
+     },
+     100
+    ]
+   }
+  },
+  {
+   "feature": "mp",
+   "expr": {
+    "div": [
+     {
+      "var": "mp"
+     },
+     50
+    ]
+   }
+  },
+  {
+   "feature": "foe_defended",
+   "expr": {
+    "other": "last_def"
+   }
+  },
+  {
+   "feature": "foe_attacked",
+   "expr": {
+    "other": "last_atk"
+   }
+  },
+  {
+   "feature": "time",
+   "expr": {
+    "div": [
+     {
+      "time": true
+     },
+     40
+    ]
+   }
+  }
+ ],
+ "end": {
+  "lose_if": [
+   {
+    "lte": [
+     {
+      "var": "hp"
+     },
+     0
+    ]
+   },
+   {
+    "gte": [
+     {
+      "var": "fled"
+     },
+     1
+    ]
+   }
+  ],
+  "win_if": [
+   {
+    "gte": [
+     {
+      "var": "talks"
+     },
+     10
+    ]
+   }
+  ],
+  "score": {
+   "var": "hp"
+  }
+ },
+ "metrics": {
+  "heals": "state heals (never with mp below 10)",
+  "retreats": "state fled"
+ }
+}

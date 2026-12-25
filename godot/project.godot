@@ -1,0 +1,14 @@
+; Test and example project for the Game Brain add-on of Just Another Classifier. Copy addons/jac_game_brain into your own project.
+
+config_version=5
+
+[application]
+
+config/name="JAC Game Brain"
+config/features=PackedStringArray("4.7")
+run/main_scene="res://examples/boot.tscn"
+run/flush_stdout_on_print=true
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/jac_game_brain/plugin.cfg")

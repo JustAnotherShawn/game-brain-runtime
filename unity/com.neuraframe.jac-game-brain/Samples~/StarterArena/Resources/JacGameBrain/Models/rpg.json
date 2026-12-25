@@ -1,0 +1,96 @@
+{
+  "format": "jac-game-brain/2",
+  "model": {
+    "format": "jac-game-brain/1",
+    "kind": "win",
+    "features": [
+      "bias",
+      "foe_attacked",
+      "foe_defended",
+      "foe_hp",
+      "hp",
+      "mp",
+      "time"
+    ],
+    "options": {
+      "attack": [
+        -0.01461,
+        -0.84711,
+        0.55632,
+        -3.21156,
+        3.15753,
+        0.87913,
+        0.14153
+      ],
+      "defend": [
+        -0.2795,
+        -0.74571,
+        0.51994,
+        -2.17092,
+        2.01377,
+        -0.41175,
+        -0.00351
+      ],
+      "heal": [
+        0.08094,
+        -0.46893,
+        0.77134,
+        -1.21711,
+        0.66793,
+        0.12441,
+        0.0299
+      ],
+      "negotiate": [
+        -0.17278,
+        -0.82766,
+        0.67136,
+        -1.07512,
+        0.91862,
+        0.06882,
+        0.02485
+      ]
+    },
+    "pace": 24,
+    "meta": {
+      "matches": 2000,
+      "rows": 51620,
+      "c": 0.5,
+      "holdout": 0.2
+    },
+    "labels": {
+      "attack": "Attack",
+      "defend": "Defend",
+      "heal": "Heal",
+      "retreat": "Retreat",
+      "negotiate": "Negotiate"
+    }
+  },
+  "provenance": {
+    "game": "rpg",
+    "digest": "5a25241587f20ef4d73b3a62f0ca8d66c220e5b31aac41e3516af89639cf8e4c",
+    "matches": 2000,
+    "trainer": "explorer self-play, switch 0.25",
+    "tags": {
+      "attack": {
+        "aggression": 1.0,
+        "risk": 0.3
+      },
+      "defend": {
+        "aggression": -0.7,
+        "risk": -0.8
+      },
+      "heal": {
+        "aggression": -0.5,
+        "risk": -0.6
+      },
+      "retreat": {
+        "aggression": -1.0,
+        "risk": -1.0
+      },
+      "negotiate": {
+        "aggression": -0.6,
+        "risk": 0.4
+      }
+    }
+  }
+}

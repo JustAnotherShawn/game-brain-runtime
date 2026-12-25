@@ -1,0 +1,29 @@
+{
+  "name": "com.neuraframe.jac-game-brain",
+  "version": "2.0.0",
+  "displayName": "Just Another Classifier Game Brain",
+  "description": "Explainable decision layer for game AI from Just Another Classifier: models, personalities, rosters with a General, portable starter games, a match runner with training logs and replays, and a tournament adapter. Pure C# core (no engine dependency), parity-tested against the reference runtime. Gameplay needs neither the Windows app nor any online service.",
+  "unity": "2021.3",
+  "dependencies": {
+    "com.unity.modules.imgui": "1.0.0",
+    "com.unity.modules.screencapture": "1.0.0"
+  },
+  "keywords": [
+    "ai",
+    "game ai",
+    "bots",
+    "decision making",
+    "personality",
+    "classifier"
+  ],
+  "author": {
+    "name": "NeuraFrame"
+  },
+  "samples": [
+    {
+      "displayName": "Starter Arena",
+      "description": "A playable racing starter (switch to any of the seven starters) with bots driven by the sample model and a personality preset, plus a self-play button that writes a training log and a replay.",
+      "path": "Samples~/StarterArena"
+    }
+  ]
+}

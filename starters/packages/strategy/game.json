@@ -1,0 +1,1280 @@
+{
+ "format": "jac-game-starter/1",
+ "id": "strategy",
+ "name": "Strategy skirmish",
+ "genre": "strategy",
+ "summary": "Two commanders spend income by plan (economy, infantry rush, armor, air, fortress or balanced) and attack when their army is big enough. Battles resolve together, so neither seat strikes first. The fastest route in.",
+ "question": "Which plan wins against which, and does the commander switch at the right time?",
+ "initiative": "simultaneous",
+ "sides": 2,
+ "tick": 10.0,
+ "length": 1200.0,
+ "leader_var": "hp",
+ "state": {
+  "credits": {
+   "init": 0.0,
+   "min": 0.0
+  },
+  "eco": {
+   "init": 0.0,
+   "min": 0.0,
+   "max": 10.0
+  },
+  "eco_fund": {
+   "init": 0.0,
+   "min": 0.0
+  },
+  "buy": {
+   "init": 0.0
+  },
+  "inf": {
+   "init": 0.0,
+   "min": 0.0
+  },
+  "veh": {
+   "init": 0.0,
+   "min": 0.0
+  },
+  "air": {
+   "init": 0.0,
+   "min": 0.0
+  },
+  "tow": {
+   "init": 0.0,
+   "min": 0.0,
+   "max": 200.0
+  },
+  "hp": {
+   "init": 100.0,
+   "min": 0.0
+  },
+  "attack_at": {
+   "init": 70.0
+  },
+  "attacking": {
+   "init": 0.0
+  },
+  "out_kill": {
+   "init": 0.0
+  },
+  "ret_kill": {
+   "init": 0.0
+  },
+  "out_hp": {
+   "init": 0.0
+  },
+  "loss": {
+   "init": 0.0
+  },
+  "mix_eco": {
+   "init": 0.2
+  },
+  "mix_inf": {
+   "init": 0.3
+  },
+  "mix_veh": {
+   "init": 0.3
+  },
+  "mix_air": {
+   "init": 0.2
+  },
+  "mix_tow": {
+   "init": 0.0
+  }
+ },
+ "options": {
+  "boom": {
+   "label": "Economic boom",
+   "tags": {
+    "aggression": -0.5,
+    "risk": 0.5
+   },
+   "effects": [
+    {
+     "target": "self",
+     "var": "mix_eco",
+     "set": 0.6
+    },
+    {
+     "target": "self",
+     "var": "mix_inf",
+     "set": 0.15
+    },
+    {
+     "target": "self",
+     "var": "mix_veh",
+     "set": 0.15
+    },
+    {
+     "target": "self",
+     "var": "mix_air",
+     "set": 0.1
+    },
+    {
+     "target": "self",
+     "var": "mix_tow",
+     "set": 0.0
+    },
+    {
+     "target": "self",
+     "var": "attack_at",
+     "set": 140
+    }
+   ]
+  },
+  "rush": {
+   "label": "Infantry rush",
+   "tags": {
+    "aggression": 1.0,
+    "risk": 0.6
+   },
+   "effects": [
+    {
+     "target": "self",
+     "var": "mix_eco",
+     "set": 0.0
+    },
+    {
+     "target": "self",
+     "var": "mix_inf",
+     "set": 0.8
+    },
+    {
+     "target": "self",
+     "var": "mix_veh",
+     "set": 0.2
+    },
+    {
+     "target": "self",
+     "var": "mix_air",
+     "set": 0.0
+    },
+    {
+     "target": "self",
+     "var": "mix_tow",
+     "set": 0.0
+    },
+    {
+     "target": "self",
+     "var": "attack_at",
+     "set": 25
+    }
+   ]
+  },
+  "armor": {
+   "label": "Armored push",
+   "tags": {
+    "aggression": 0.4,
+    "risk": 0.0
+   },
+   "effects": [
+    {
+     "target": "self",
+     "var": "mix_eco",
+     "set": 0.15
+    },
+    {
+     "target": "self",
+     "var": "mix_inf",
+     "set": 0.1
+    },
+    {
+     "target": "self",
+     "var": "mix_veh",
+     "set": 0.75
+    },
+    {
+     "target": "self",
+     "var": "mix_air",
+     "set": 0.0
+    },
+    {
+     "target": "self",
+     "var": "mix_tow",
+     "set": 0.0
+    },
+    {
+     "target": "self",
+     "var": "attack_at",
+     "set": 60
+    }
+   ]
+  },
+  "air": {
+   "label": "Air power",
+   "tags": {
+    "aggression": 0.5,
+    "risk": 0.3
+   },
+   "effects": [
+    {
+     "target": "self",
+     "var": "mix_eco",
+     "set": 0.15
+    },
+    {
+     "target": "self",
+     "var": "mix_inf",
+     "set": 0.05
+    },
+    {
+     "target": "self",
+     "var": "mix_veh",
+     "set": 0.05
+    },
+    {
+     "target": "self",
+     "var": "mix_air",
+     "set": 0.75
+    },
+    {
+     "target": "self",
+     "var": "mix_tow",
+     "set": 0.0
+    },
+    {
+     "target": "self",
+     "var": "attack_at",
+     "set": 60
+    }
+   ]
+  },
+  "turtle": {
+   "label": "Fortress",
+   "tags": {
+    "aggression": -1.0,
+    "risk": -0.8
+   },
+   "effects": [
+    {
+     "target": "self",
+     "var": "mix_eco",
+     "set": 0.25
+    },
+    {
+     "target": "self",
+     "var": "mix_inf",
+     "set": 0.2
+    },
+    {
+     "target": "self",
+     "var": "mix_veh",
+     "set": 0.1
+    },
+    {
+     "target": "self",
+     "var": "mix_air",
+     "set": 0.05
+    },
+    {
+     "target": "self",
+     "var": "mix_tow",
+     "set": 0.4
+    },
+    {
+     "target": "self",
+     "var": "attack_at",
+     "set": 160
+    }
+   ]
+  },
+  "balanced": {
+   "label": "Balanced army",
+   "tags": {},
+   "effects": [
+    {
+     "target": "self",
+     "var": "mix_eco",
+     "set": 0.2
+    },
+    {
+     "target": "self",
+     "var": "mix_inf",
+     "set": 0.3
+    },
+    {
+     "target": "self",
+     "var": "mix_veh",
+     "set": 0.3
+    },
+    {
+     "target": "self",
+     "var": "mix_air",
+     "set": 0.2
+    },
+    {
+     "target": "self",
+     "var": "mix_tow",
+     "set": 0.0
+    },
+    {
+     "target": "self",
+     "var": "attack_at",
+     "set": 70
+    }
+   ]
+  }
+ },
+ "upkeep": [
+  [
+   {
+    "target": "self",
+    "var": "credits",
+    "add": {
+     "add": [
+      10,
+      {
+       "mul": [
+        {
+         "var": "eco"
+        },
+        3
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "target": "self",
+    "var": "eco_fund",
+    "add": {
+     "mul": [
+      {
+       "var": "credits"
+      },
+      {
+       "var": "mix_eco"
+      }
+     ]
+    }
+   },
+   {
+    "target": "self",
+    "var": "buy",
+    "set": {
+     "mul": [
+      {
+       "gte": [
+        {
+         "var": "eco_fund"
+        },
+        30
+       ]
+      },
+      {
+       "lt": [
+        {
+         "var": "eco"
+        },
+        10
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "target": "self",
+    "var": "eco_fund",
+    "add": {
+     "mul": [
+      {
+       "var": "buy"
+      },
+      -30
+     ]
+    }
+   },
+   {
+    "target": "self",
+    "var": "eco",
+    "add": {
+     "var": "buy"
+    }
+   },
+   {
+    "target": "self",
+    "var": "inf",
+    "add": {
+     "mul": [
+      {
+       "var": "credits"
+      },
+      {
+       "var": "mix_inf"
+      },
+      {
+       "add": [
+        1,
+        {
+         "mul": [
+          0.6,
+          {
+           "max": [
+            0,
+            {
+             "sub": [
+              {
+               "var": "mix_inf"
+              },
+              0.4
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "target": "self",
+    "var": "veh",
+    "add": {
+     "mul": [
+      {
+       "var": "credits"
+      },
+      {
+       "var": "mix_veh"
+      },
+      {
+       "add": [
+        1,
+        {
+         "mul": [
+          0.6,
+          {
+           "max": [
+            0,
+            {
+             "sub": [
+              {
+               "var": "mix_veh"
+              },
+              0.4
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "target": "self",
+    "var": "air",
+    "add": {
+     "mul": [
+      {
+       "var": "credits"
+      },
+      {
+       "var": "mix_air"
+      },
+      {
+       "add": [
+        1,
+        {
+         "mul": [
+          0.6,
+          {
+           "max": [
+            0,
+            {
+             "sub": [
+              {
+               "var": "mix_air"
+              },
+              0.4
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "target": "self",
+    "var": "tow",
+    "add": {
+     "mul": [
+      {
+       "var": "credits"
+      },
+      {
+       "var": "mix_tow"
+      }
+     ]
+    }
+   },
+   {
+    "target": "self",
+    "var": "credits",
+    "set": 0
+   }
+  ],
+  [
+   {
+    "target": "self",
+    "var": "attacking",
+    "set": {
+     "mul": [
+      {
+       "gte": [
+        {
+         "add": [
+          {
+           "var": "inf"
+          },
+          {
+           "var": "veh"
+          },
+          {
+           "var": "air"
+          }
+         ]
+        },
+        {
+         "var": "attack_at"
+        }
+       ]
+      },
+      {
+       "gte": [
+        {
+         "time": true
+        },
+        60
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  [
+   {
+    "target": "self",
+    "var": "out_kill",
+    "set": {
+     "mul": [
+      {
+       "var": "attacking"
+      },
+      0.3,
+      {
+       "add": [
+        {
+         "mul": [
+          {
+           "var": "inf"
+          },
+          {
+           "add": [
+            1,
+            {
+             "div": [
+              {
+               "other": "air"
+              },
+              {
+               "add": [
+                {
+                 "add": [
+                  {
+                   "other": "inf"
+                  },
+                  {
+                   "other": "veh"
+                  },
+                  {
+                   "other": "air"
+                  }
+                 ]
+                },
+                1
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "mul": [
+          {
+           "var": "veh"
+          },
+          {
+           "add": [
+            1,
+            {
+             "div": [
+              {
+               "other": "inf"
+              },
+              {
+               "add": [
+                {
+                 "add": [
+                  {
+                   "other": "inf"
+                  },
+                  {
+                   "other": "veh"
+                  },
+                  {
+                   "other": "air"
+                  }
+                 ]
+                },
+                1
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "mul": [
+          {
+           "var": "air"
+          },
+          {
+           "add": [
+            1,
+            {
+             "div": [
+              {
+               "other": "veh"
+              },
+              {
+               "add": [
+                {
+                 "add": [
+                  {
+                   "other": "inf"
+                  },
+                  {
+                   "other": "veh"
+                  },
+                  {
+                   "other": "air"
+                  }
+                 ]
+                },
+                1
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "target": "self",
+    "var": "out_hp",
+    "set": {
+     "mul": [
+      {
+       "var": "attacking"
+      },
+      0.08,
+      {
+       "max": [
+        0,
+        {
+         "sub": [
+          {
+           "add": [
+            {
+             "mul": [
+              {
+               "var": "inf"
+              },
+              {
+               "add": [
+                1,
+                {
+                 "div": [
+                  {
+                   "other": "air"
+                  },
+                  {
+                   "add": [
+                    {
+                     "add": [
+                      {
+                       "other": "inf"
+                      },
+                      {
+                       "other": "veh"
+                      },
+                      {
+                       "other": "air"
+                      }
+                     ]
+                    },
+                    1
+                   ]
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            },
+            {
+             "mul": [
+              {
+               "var": "veh"
+              },
+              {
+               "add": [
+                1,
+                {
+                 "div": [
+                  {
+                   "other": "inf"
+                  },
+                  {
+                   "add": [
+                    {
+                     "add": [
+                      {
+                       "other": "inf"
+                      },
+                      {
+                       "other": "veh"
+                      },
+                      {
+                       "other": "air"
+                      }
+                     ]
+                    },
+                    1
+                   ]
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            },
+            {
+             "mul": [
+              {
+               "var": "air"
+              },
+              {
+               "add": [
+                1,
+                {
+                 "div": [
+                  {
+                   "other": "veh"
+                  },
+                  {
+                   "add": [
+                    {
+                     "add": [
+                      {
+                       "other": "inf"
+                      },
+                      {
+                       "other": "veh"
+                      },
+                      {
+                       "other": "air"
+                      }
+                     ]
+                    },
+                    1
+                   ]
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "add": [
+            {
+             "mul": [
+              {
+               "add": [
+                {
+                 "other": "inf"
+                },
+                {
+                 "other": "veh"
+                },
+                {
+                 "other": "air"
+                }
+               ]
+              },
+              0.5
+             ]
+            },
+            {
+             "mul": [
+              {
+               "other": "tow"
+              },
+              0.6
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "target": "self",
+    "var": "ret_kill",
+    "set": {
+     "mul": [
+      {
+       "other": "attacking"
+      },
+      0.3,
+      {
+       "add": [
+        {
+         "mul": [
+          {
+           "add": [
+            {
+             "var": "inf"
+            },
+            {
+             "var": "veh"
+            },
+            {
+             "var": "air"
+            }
+           ]
+          },
+          0.8
+         ]
+        },
+        {
+         "mul": [
+          {
+           "var": "tow"
+          },
+          0.6
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  [
+   {
+    "target": "self",
+    "var": "hp",
+    "add": {
+     "mul": [
+      {
+       "other": "out_hp"
+      },
+      -1
+     ]
+    }
+   },
+   {
+    "target": "self",
+    "var": "loss",
+    "set": {
+     "clamp": [
+      {
+       "div": [
+        {
+         "add": [
+          {
+           "other": "out_kill"
+          },
+          {
+           "other": "ret_kill"
+          }
+         ]
+        },
+        {
+         "add": [
+          {
+           "add": [
+            {
+             "var": "inf"
+            },
+            {
+             "var": "veh"
+            },
+            {
+             "var": "air"
+            }
+           ]
+          },
+          1
+         ]
+        }
+       ]
+      },
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "target": "self",
+    "var": "inf",
+    "mul": {
+     "sub": [
+      1,
+      {
+       "var": "loss"
+      }
+     ]
+    }
+   },
+   {
+    "target": "self",
+    "var": "veh",
+    "mul": {
+     "sub": [
+      1,
+      {
+       "var": "loss"
+      }
+     ]
+    }
+   },
+   {
+    "target": "self",
+    "var": "air",
+    "mul": {
+     "sub": [
+      1,
+      {
+       "var": "loss"
+      }
+     ]
+    }
+   }
+  ]
+ ],
+ "observations": [
+  {
+   "feature": "time",
+   "expr": {
+    "div": [
+     {
+      "time": true
+     },
+     1200
+    ]
+   }
+  },
+  {
+   "feature": "army_share",
+   "expr": {
+    "div": [
+     {
+      "add": [
+       {
+        "var": "inf"
+       },
+       {
+        "var": "veh"
+       },
+       {
+        "var": "air"
+       }
+      ]
+     },
+     {
+      "add": [
+       {
+        "add": [
+         {
+          "var": "inf"
+         },
+         {
+          "var": "veh"
+         },
+         {
+          "var": "air"
+         }
+        ]
+       },
+       {
+        "add": [
+         {
+          "other": "inf"
+         },
+         {
+          "other": "veh"
+         },
+         {
+          "other": "air"
+         }
+        ]
+       },
+       1
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "feature": "eco_share",
+   "expr": {
+    "div": [
+     {
+      "add": [
+       {
+        "var": "eco"
+       },
+       1
+      ]
+     },
+     {
+      "add": [
+       {
+        "var": "eco"
+       },
+       {
+        "other": "eco"
+       },
+       2
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "feature": "base_share",
+   "expr": {
+    "div": [
+     {
+      "var": "hp"
+     },
+     {
+      "add": [
+       {
+        "var": "hp"
+       },
+       {
+        "other": "hp"
+       },
+       1
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "feature": "en_inf",
+   "expr": {
+    "div": [
+     {
+      "other": "inf"
+     },
+     {
+      "add": [
+       {
+        "add": [
+         {
+          "other": "inf"
+         },
+         {
+          "other": "veh"
+         },
+         {
+          "other": "air"
+         }
+        ]
+       },
+       1
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "feature": "en_veh",
+   "expr": {
+    "div": [
+     {
+      "other": "veh"
+     },
+     {
+      "add": [
+       {
+        "add": [
+         {
+          "other": "inf"
+         },
+         {
+          "other": "veh"
+         },
+         {
+          "other": "air"
+         }
+        ]
+       },
+       1
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "feature": "en_air",
+   "expr": {
+    "div": [
+     {
+      "other": "air"
+     },
+     {
+      "add": [
+       {
+        "add": [
+         {
+          "other": "inf"
+         },
+         {
+          "other": "veh"
+         },
+         {
+          "other": "air"
+         }
+        ]
+       },
+       1
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "feature": "en_tow",
+   "expr": {
+    "div": [
+     {
+      "other": "tow"
+     },
+     {
+      "add": [
+       {
+        "other": "tow"
+       },
+       {
+        "add": [
+         {
+          "other": "inf"
+         },
+         {
+          "other": "veh"
+         },
+         {
+          "other": "air"
+         }
+        ]
+       },
+       1
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "end": {
+  "lose_if": [
+   {
+    "lte": [
+     {
+      "var": "hp"
+     },
+     0
+    ]
+   }
+  ],
+  "score": {
+   "add": [
+    {
+     "var": "hp"
+    },
+    {
+     "mul": [
+      {
+       "add": [
+        {
+         "var": "inf"
+        },
+        {
+         "var": "veh"
+        },
+        {
+         "var": "air"
+        }
+       ]
+      },
+      0.3
+     ]
+    },
+    {
+     "mul": [
+      {
+       "var": "tow"
+      },
+      0.05
+     ]
+    },
+    {
+     "mul": [
+      {
+       "var": "eco"
+      },
+      8
+     ]
+    }
+   ]
+  }
+ },
+ "metrics": {
+  "matchups": "win share by plan against plan",
+  "economy": "state eco (boom must raise it)"
+ },
+ "expected": {
+  "matchups": "no plan beats every other: rush beats air, armor, balanced and boom but loses to turtle; turtle loses to the rest; boom beats only turtle",
+  "mirrors": "identical plans on both seats always draw (simultaneous resolution)"
+ }
+}

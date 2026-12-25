@@ -1,0 +1,25 @@
+{
+	"FileVersion": 3,
+	"Version": 20000,
+	"VersionName": "2.0.0",
+	"FriendlyName": "Just Another Classifier Game Brain",
+	"Description": "Explainable game AI decisions from models trained in Just Another Classifier (release 0.1.11): brains with personalities and receipts, rosters with a General, starter games, self-play logs, replays and a tournament adapter.",
+	"Category": "AI",
+	"CreatedBy": "Just Another Classifier",
+	"CreatedByURL": "",
+	"DocsURL": "",
+	"MarketplaceURL": "",
+	"SupportURL": "",
+	"CanContainContent": false,
+	"IsBetaVersion": false,
+	"IsExperimentalVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "JacGameBrain",
+			"Type": "Runtime",
+			"LoadingPhase": "Default",
+			"PlatformAllowList": [ "Win64", "Mac", "Linux" ]
+		}
+	]
+}

@@ -1,0 +1,325 @@
+{
+ "format": "jac-game-starter/1",
+ "id": "survival",
+ "name": "Survival",
+ "genre": "survival",
+ "summary": "Two survivors share a valley. Gather food, build shelter, craft tools or retreat to rest. Storms hurt anyone outside without shelter.",
+ "question": "Does the bot trade risk for resources differently under pressure?",
+ "initiative": "simultaneous",
+ "sides": 2,
+ "tick": 1.0,
+ "length": 60.0,
+ "leader_var": "health",
+ "state": {
+  "food": {
+   "init": 0.5,
+   "min": 0.0,
+   "max": 1.0
+  },
+  "shelter": {
+   "init": 0.2,
+   "min": 0.0,
+   "max": 1.0
+  },
+  "health": {
+   "init": 1.0,
+   "min": 0.0,
+   "max": 1.0
+  },
+  "tools": {
+   "init": 0.0
+  },
+  "outside_in_storm": {
+   "init": 0.0
+  }
+ },
+ "shared": {
+  "storm": {
+   "init": 0.0,
+   "min": 0.0,
+   "max": 1.0
+  }
+ },
+ "options": {
+  "gather": {
+   "label": "Gather",
+   "tags": {
+    "aggression": 0.4,
+    "risk": 0.8
+   },
+   "effects": [
+    {
+     "target": "self",
+     "var": "food",
+     "add": {
+      "mul": [
+       {
+        "rand": [
+         0.06,
+         0.14
+        ]
+       },
+       {
+        "add": [
+         1,
+         {
+          "mul": [
+           {
+            "var": "tools"
+           },
+           0.15
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "target": "self",
+     "var": "health",
+     "add": {
+      "mul": [
+       {
+        "shared": "storm"
+       },
+       -0.06,
+       {
+        "sub": [
+         1,
+         {
+          "var": "shelter"
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "target": "self",
+     "var": "outside_in_storm",
+     "add": {
+      "shared": "storm"
+     }
+    }
+   ]
+  },
+  "shelter": {
+   "label": "Build shelter",
+   "tags": {
+    "aggression": -0.6,
+    "risk": -0.7
+   },
+   "effects": [
+    {
+     "target": "self",
+     "var": "shelter",
+     "add": 0.12
+    }
+   ]
+  },
+  "craft": {
+   "label": "Craft tools",
+   "tags": {
+    "aggression": 0.0,
+    "risk": 0.2
+   },
+   "cooldown": 4,
+   "requires": [
+    {
+     "gte": [
+      {
+       "var": "food"
+      },
+      0.25
+     ]
+    }
+   ],
+   "effects": [
+    {
+     "target": "self",
+     "var": "food",
+     "add": -0.2
+    },
+    {
+     "target": "self",
+     "var": "tools",
+     "add": 1
+    }
+   ]
+  },
+  "retreat": {
+   "label": "Retreat and rest",
+   "tags": {
+    "aggression": -1.0,
+    "risk": -1.0
+   },
+   "effects": [
+    {
+     "target": "self",
+     "var": "health",
+     "add": 0.04
+    },
+    {
+     "target": "self",
+     "var": "food",
+     "add": -0.02
+    }
+   ]
+  }
+ },
+ "interactions": [
+  {
+   "when": [
+    "gather",
+    "gather"
+   ],
+   "effects": [
+    {
+     "target": "self",
+     "var": "food",
+     "add": -0.03
+    }
+   ]
+  }
+ ],
+ "upkeep": [
+  {
+   "target": "self",
+   "var": "food",
+   "add": -0.025
+  },
+  {
+   "target": "self",
+   "var": "health",
+   "add": {
+    "if": [
+     {
+      "lte": [
+       {
+        "var": "food"
+       },
+       0
+      ]
+     },
+     -0.06,
+     0
+    ]
+   }
+  },
+  {
+   "target": "self",
+   "var": "shelter",
+   "add": {
+    "mul": [
+     {
+      "shared": "storm"
+     },
+     -0.03
+    ]
+   }
+  }
+ ],
+ "events": [
+  {
+   "id": "storm",
+   "chance": 0.06,
+   "duration": 6,
+   "start": [
+    {
+     "target": "shared",
+     "var": "storm",
+     "set": 1
+    }
+   ],
+   "end": [
+    {
+     "target": "shared",
+     "var": "storm",
+     "set": 0
+    }
+   ]
+  }
+ ],
+ "observations": [
+  {
+   "feature": "food",
+   "expr": {
+    "var": "food"
+   }
+  },
+  {
+   "feature": "shelter",
+   "expr": {
+    "var": "shelter"
+   }
+  },
+  {
+   "feature": "health",
+   "expr": {
+    "var": "health"
+   }
+  },
+  {
+   "feature": "storm",
+   "expr": {
+    "shared": "storm"
+   }
+  },
+  {
+   "feature": "tools",
+   "expr": {
+    "div": [
+     {
+      "var": "tools"
+     },
+     5
+    ]
+   }
+  },
+  {
+   "feature": "time",
+   "expr": {
+    "div": [
+     {
+      "time": true
+     },
+     60
+    ]
+   }
+  }
+ ],
+ "end": {
+  "lose_if": [
+   {
+    "lte": [
+     {
+      "var": "health"
+     },
+     0
+    ]
+   }
+  ],
+  "score": {
+   "add": [
+    {
+     "var": "health"
+    },
+    {
+     "var": "food"
+    },
+    {
+     "mul": [
+      {
+       "var": "tools"
+      },
+      0.1
+     ]
+    }
+   ]
+  }
+ },
+ "metrics": {
+  "gathers_in_storm": "state outside_in_storm"
+ }
+}

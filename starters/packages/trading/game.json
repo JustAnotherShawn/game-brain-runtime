@@ -1,0 +1,383 @@
+{
+ "format": "jac-game-starter/1",
+ "id": "trading",
+ "name": "Market traders",
+ "genre": "trading",
+ "summary": "Two traders in a fictional game market. Buy, sell, hold or stockpile; every trade moves the price.",
+ "question": "Does the bot respect stock and budget?",
+ "initiative": "rotating",
+ "sides": 2,
+ "tick": 1.0,
+ "length": 50.0,
+ "leader_var": "cash",
+ "state": {
+  "cash": {
+   "init": 100.0
+  },
+  "stock": {
+   "init": 5.0,
+   "min": 0.0
+  },
+  "trades": {
+   "init": 0.0
+  }
+ },
+ "shared": {
+  "price": {
+   "init": 10.0,
+   "min": 2.0,
+   "max": 30.0
+  },
+  "trend": {
+   "init": 0.0,
+   "min": -1.0,
+   "max": 1.0
+  }
+ },
+ "options": {
+  "buy": {
+   "label": "Buy",
+   "tags": {
+    "aggression": 0.5,
+    "risk": 0.5
+   },
+   "requires": [
+    {
+     "gte": [
+      {
+       "var": "cash"
+      },
+      {
+       "shared": "price"
+      }
+     ]
+    }
+   ],
+   "effects": [
+    {
+     "target": "self",
+     "var": "cash",
+     "add": {
+      "mul": [
+       {
+        "shared": "price"
+       },
+       -1
+      ]
+     }
+    },
+    {
+     "target": "self",
+     "var": "stock",
+     "add": 1
+    },
+    {
+     "target": "self",
+     "var": "trades",
+     "add": 1
+    },
+    {
+     "target": "shared",
+     "var": "price",
+     "add": 0.15
+    }
+   ]
+  },
+  "sell": {
+   "label": "Sell",
+   "tags": {
+    "aggression": 0.2,
+    "risk": -0.3
+   },
+   "requires": [
+    {
+     "gte": [
+      {
+       "var": "stock"
+      },
+      1
+     ]
+    }
+   ],
+   "effects": [
+    {
+     "target": "self",
+     "var": "cash",
+     "add": {
+      "mul": [
+       {
+        "shared": "price"
+       },
+       0.98
+      ]
+     }
+    },
+    {
+     "target": "self",
+     "var": "stock",
+     "add": -1
+    },
+    {
+     "target": "self",
+     "var": "trades",
+     "add": 1
+    },
+    {
+     "target": "shared",
+     "var": "price",
+     "add": -0.15
+    }
+   ]
+  },
+  "hold": {
+   "label": "Hold",
+   "tags": {
+    "aggression": -0.5,
+    "risk": -0.6
+   },
+   "effects": []
+  },
+  "stockpile": {
+   "label": "Stockpile",
+   "tags": {
+    "aggression": 0.6,
+    "risk": 1.0
+   },
+   "requires": [
+    {
+     "gte": [
+      {
+       "var": "cash"
+      },
+      {
+       "mul": [
+        {
+         "shared": "price"
+        },
+        2.04
+       ]
+      }
+     ]
+    }
+   ],
+   "effects": [
+    {
+     "target": "self",
+     "var": "cash",
+     "add": {
+      "mul": [
+       {
+        "shared": "price"
+       },
+       -2.04
+      ]
+     }
+    },
+    {
+     "target": "self",
+     "var": "stock",
+     "add": 2
+    },
+    {
+     "target": "self",
+     "var": "trades",
+     "add": 1
+    },
+    {
+     "target": "shared",
+     "var": "price",
+     "add": 0.3
+    }
+   ]
+  }
+ },
+ "upkeep": [
+  {
+   "target": "shared",
+   "var": "price",
+   "add": {
+    "mul": [
+     {
+      "add": [
+       {
+        "mul": [
+         {
+          "shared": "trend"
+         },
+         0.2
+        ]
+       },
+       {
+        "rand": [
+         -0.25,
+         0.25
+        ]
+       }
+      ]
+     },
+     0.5
+    ]
+   }
+  }
+ ],
+ "events": [
+  {
+   "id": "boom",
+   "chance": 0.05,
+   "duration": 6,
+   "start": [
+    {
+     "target": "shared",
+     "var": "trend",
+     "set": 1
+    }
+   ],
+   "end": [
+    {
+     "target": "shared",
+     "var": "trend",
+     "set": 0
+    }
+   ]
+  },
+  {
+   "id": "bust",
+   "chance": 0.05,
+   "duration": 6,
+   "start": [
+    {
+     "target": "shared",
+     "var": "trend",
+     "set": -1
+    }
+   ],
+   "end": [
+    {
+     "target": "shared",
+     "var": "trend",
+     "set": 0
+    }
+   ]
+  }
+ ],
+ "observations": [
+  {
+   "feature": "cash",
+   "expr": {
+    "div": [
+     {
+      "var": "cash"
+     },
+     200
+    ]
+   }
+  },
+  {
+   "feature": "stock",
+   "expr": {
+    "div": [
+     {
+      "var": "stock"
+     },
+     20
+    ]
+   }
+  },
+  {
+   "feature": "price",
+   "expr": {
+    "div": [
+     {
+      "shared": "price"
+     },
+     30
+    ]
+   }
+  },
+  {
+   "feature": "trend",
+   "expr": {
+    "shared": "trend"
+   }
+  },
+  {
+   "feature": "worth_gap",
+   "expr": {
+    "div": [
+     {
+      "sub": [
+       {
+        "add": [
+         {
+          "var": "cash"
+         },
+         {
+          "mul": [
+           {
+            "var": "stock"
+           },
+           {
+            "shared": "price"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "add": [
+         {
+          "other": "cash"
+         },
+         {
+          "mul": [
+           {
+            "other": "stock"
+           },
+           {
+            "shared": "price"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     100
+    ]
+   }
+  },
+  {
+   "feature": "time",
+   "expr": {
+    "div": [
+     {
+      "time": true
+     },
+     50
+    ]
+   }
+  }
+ ],
+ "end": {
+  "score": {
+   "add": [
+    {
+     "var": "cash"
+    },
+    {
+     "mul": [
+      {
+       "var": "stock"
+      },
+      {
+       "shared": "price"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "metrics": {
+  "overdrafts": "never: buying needs the cash and selling needs the stock (requires)"
+ }
+}

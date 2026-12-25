@@ -1,0 +1,106 @@
+{
+  "format": "jac-game-brain/2",
+  "model": {
+    "format": "jac-game-brain/1",
+    "kind": "win",
+    "features": [
+      "bias",
+      "ball",
+      "field",
+      "goal_diff",
+      "mate_pass",
+      "mate_press",
+      "mate_reposition",
+      "mate_shoot",
+      "stamina",
+      "time"
+    ],
+    "options": {
+      "pass": [
+        -0.10847,
+        -0.10847,
+        0.11669,
+        1.10314,
+        -0.14441,
+        0.0195,
+        -0.00619,
+        0.18978,
+        -0.10847,
+        -0.23113
+      ],
+      "press": [
+        -0.20281,
+        0.0,
+        -0.12635,
+        1.02332,
+        -0.08306,
+        -0.12296,
+        -0.08615,
+        -0.02628,
+        -0.20281,
+        -0.10214
+      ],
+      "reposition": [
+        -0.20747,
+        0.0,
+        -0.16714,
+        1.08544,
+        -0.02817,
+        -0.00544,
+        -0.10218,
+        -0.07591,
+        -0.20747,
+        -0.31117
+      ],
+      "shoot": [
+        -0.06683,
+        -0.06683,
+        0.06036,
+        0.9607,
+        0.06451,
+        -0.07003,
+        -0.01991,
+        0.09483,
+        -0.06683,
+        -0.08965
+      ]
+    },
+    "pace": 90,
+    "meta": {
+      "matches": 2000,
+      "rows": 144000,
+      "c": 0.5,
+      "holdout": 0.2
+    },
+    "labels": {
+      "pass": "Pass (playmaker)",
+      "shoot": "Shoot (striker)",
+      "reposition": "Reposition (defender)",
+      "press": "Press (presser)"
+    }
+  },
+  "provenance": {
+    "game": "sports",
+    "digest": "db76382a41e173456a5393231992ee1a925dd190af0c7bdcb9fa938fcaed8d94",
+    "matches": 2000,
+    "trainer": "explorer self-play, switch 0.25",
+    "tags": {
+      "pass": {
+        "aggression": 0.3,
+        "risk": 0.2
+      },
+      "shoot": {
+        "aggression": 0.9,
+        "risk": 0.8
+      },
+      "reposition": {
+        "aggression": -0.4,
+        "risk": -0.6
+      },
+      "press": {
+        "aggression": 0.7,
+        "risk": 0.5
+      }
+    }
+  }
+}

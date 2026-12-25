@@ -1,0 +1,91 @@
+{
+ "format": "jac-game-brain/2",
+ "model": {
+  "format": "jac-game-brain/1",
+  "kind": "win",
+  "features": [
+   "bias",
+   "cash",
+   "price",
+   "stock",
+   "time",
+   "trend",
+   "worth_gap"
+  ],
+  "options": {
+   "buy": [
+    0.00451,
+    0.21822,
+    -0.55661,
+    0.46108,
+    -0.07245,
+    -0.00062,
+    3.34877
+   ],
+   "hold": [
+    -0.2885,
+    0.20507,
+    -0.14009,
+    0.61423,
+    0.00312,
+    0.02684,
+    6.20793
+   ],
+   "sell": [
+    -0.43692,
+    0.21641,
+    0.36019,
+    0.36135,
+    0.16944,
+    -0.06192,
+    4.68235
+   ],
+   "stockpile": [
+    0.11169,
+    -0.00155,
+    -0.34468,
+    0.49739,
+    -0.32341,
+    0.03085,
+    2.26085
+   ]
+  },
+  "pace": 50,
+  "meta": {
+   "matches": 2000,
+   "rows": 67995,
+   "c": 0.5,
+   "holdout": 0.2
+  },
+  "labels": {
+   "buy": "Buy",
+   "sell": "Sell",
+   "hold": "Hold",
+   "stockpile": "Stockpile"
+  }
+ },
+ "provenance": {
+  "game": "trading",
+  "digest": "bdf11db9d54fdc60e21f6fabd1df9bccebc145b9cfef3d8db14b9fd3c29339a6",
+  "matches": 2000,
+  "trainer": "explorer self-play, switch 0.25",
+  "tags": {
+   "buy": {
+    "aggression": 0.5,
+    "risk": 0.5
+   },
+   "sell": {
+    "aggression": 0.2,
+    "risk": -0.3
+   },
+   "hold": {
+    "aggression": -0.5,
+    "risk": -0.6
+   },
+   "stockpile": {
+    "aggression": 0.6,
+    "risk": 1.0
+   }
+  }
+ }
+}

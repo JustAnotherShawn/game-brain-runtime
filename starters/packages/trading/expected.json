@@ -1,0 +1,192 @@
+{
+ "practice_training": {
+  "minRows": 40,
+  "holdoutPercent": 20,
+  "options_fitted": [
+   "buy",
+   "hold",
+   "sell",
+   "stockpile"
+  ],
+  "sample_model_options": [
+   "buy",
+   "hold",
+   "sell",
+   "stockpile"
+  ]
+ },
+ "tournament": "pkg-trading",
+ "status": "done",
+ "matches": 672,
+ "draws": 42,
+ "baseline": {
+  "share": 0.5,
+  "why": "two seats: an even contest gives each side half the wins",
+  "teams": "one agent per side"
+ },
+ "entrants": {
+  "aggressor": {
+   "matches": 168,
+   "wins": 62,
+   "losses": 106,
+   "draws": 0,
+   "win": 0.369,
+   "interval95": [
+    0.2998,
+    0.4442
+   ],
+   "score_share": 0.369,
+   "plan_diversity": 0.8106,
+   "predictability": {
+    "option": "sell",
+    "share": 0.6026
+   }
+  },
+  "baseline": {
+   "matches": 168,
+   "wins": 65,
+   "losses": 103,
+   "draws": 0,
+   "win": 0.3869,
+   "interval95": [
+    0.3166,
+    0.4623
+   ],
+   "score_share": 0.3869,
+   "plan_diversity": 0.9572,
+   "predictability": {
+    "option": "sell",
+    "share": 0.3415
+   }
+  },
+  "careful": {
+   "matches": 168,
+   "wins": 74,
+   "losses": 69,
+   "draws": 25,
+   "win": 0.4405,
+   "interval95": [
+    0.3676,
+    0.516
+   ],
+   "score_share": 0.5149,
+   "plan_diversity": 0.1884,
+   "predictability": {
+    "option": "hold",
+    "share": 0.9464
+   }
+  },
+  "gambler": {
+   "matches": 168,
+   "wins": 64,
+   "losses": 104,
+   "draws": 0,
+   "win": 0.381,
+   "interval95": [
+    0.311,
+    0.4563
+   ],
+   "score_share": 0.381,
+   "plan_diversity": 0.7415,
+   "predictability": {
+    "option": "sell",
+    "share": 0.5664
+   }
+  },
+  "general": {
+   "matches": 168,
+   "wins": 104,
+   "losses": 53,
+   "draws": 11,
+   "win": 0.619,
+   "interval95": [
+    0.5437,
+    0.689
+   ],
+   "score_share": 0.6518,
+   "plan_diversity": 0.6627,
+   "predictability": {
+    "option": "hold",
+    "share": 0.7049
+   }
+  },
+  "rival": {
+   "matches": 168,
+   "wins": 118,
+   "losses": 49,
+   "draws": 1,
+   "win": 0.7024,
+   "interval95": [
+    0.6293,
+    0.7664
+   ],
+   "score_share": 0.7054,
+   "plan_diversity": 0.6308,
+   "predictability": {
+    "option": "hold",
+    "share": 0.7301
+   }
+  },
+  "strategist": {
+   "matches": 168,
+   "wins": 76,
+   "losses": 70,
+   "draws": 22,
+   "win": 0.4524,
+   "interval95": [
+    0.379,
+    0.5279
+   ],
+   "score_share": 0.5179,
+   "plan_diversity": 0.4155,
+   "predictability": {
+    "option": "hold",
+    "share": 0.8515
+   }
+  },
+  "survivor": {
+   "matches": 168,
+   "wins": 67,
+   "losses": 76,
+   "draws": 25,
+   "win": 0.3988,
+   "interval95": [
+    0.3278,
+    0.4743
+   ],
+   "score_share": 0.4732,
+   "plan_diversity": 0.1062,
+   "predictability": {
+    "option": "hold",
+    "share": 0.9725
+   }
+  }
+ },
+ "seat_wins": [
+  {
+   "count": 316,
+   "of": 672,
+   "share": 0.4702,
+   "interval95": [
+    0.4328,
+    0.508
+   ]
+  },
+  {
+   "count": 314,
+   "of": 672,
+   "share": 0.4673,
+   "interval95": [
+    0.4298,
+    0.5051
+   ]
+  }
+ ],
+ "flags": [],
+ "top_findings": [
+  "baseline reverses a decision 11.8 times per match (A to B and straight back)",
+  "gambler reverses a decision 9.9 times per match (A to B and straight back)",
+  "aggressor reverses a decision 6.0 times per match (A to B and straight back)"
+ ],
+ "note": "Measured by playing this tournament through Just Another Classifier (arena.start); rerun tournament.json to reproduce it exactly."
+}

@@ -1,0 +1,426 @@
+{
+ "format": "jac-game-starter/1",
+ "id": "racing",
+ "name": "Racing",
+ "genre": "racing",
+ "summary": "A 36-second two-car race. Choose a line: push, cruise, defend, overtake or pit. Rain makes pushing risky.",
+ "question": "Can the bot react to wet corners without oscillating?",
+ "initiative": "rotating",
+ "sides": 2,
+ "tick": 1.0,
+ "length": 36.0,
+ "leader_var": "progress",
+ "state": {
+  "progress": {
+   "init": 0.0,
+   "min": 0.0
+  },
+  "speed": {
+   "init": 0.5,
+   "min": 0.0,
+   "max": 1.0
+  },
+  "tyre": {
+   "init": 1.0,
+   "min": 0.0,
+   "max": 1.0
+  },
+  "spins": {
+   "init": 0.0
+  }
+ },
+ "shared": {
+  "wet": {
+   "init": 0.0,
+   "min": 0.0,
+   "max": 1.0
+  }
+ },
+ "options": {
+  "push": {
+   "label": "Push",
+   "tags": {
+    "aggression": 0.8,
+    "risk": 0.9
+   },
+   "effects": [
+    {
+     "target": "self",
+     "var": "speed",
+     "add": 0.12
+    },
+    {
+     "target": "self",
+     "var": "tyre",
+     "add": -0.05
+    },
+    {
+     "target": "self",
+     "var": "speed",
+     "add": {
+      "if": [
+       {
+        "gt": [
+         {
+          "mul": [
+           {
+            "shared": "wet"
+           },
+           {
+            "rand": [
+             0,
+             1
+            ]
+           }
+          ]
+         },
+         0.55
+        ]
+       },
+       -0.45,
+       0
+      ]
+     }
+    },
+    {
+     "target": "self",
+     "var": "spins",
+     "add": {
+      "if": [
+       {
+        "gt": [
+         {
+          "mul": [
+           {
+            "shared": "wet"
+           },
+           {
+            "rand": [
+             0,
+             1
+            ]
+           }
+          ]
+         },
+         0.7
+        ]
+       },
+       1,
+       0
+      ]
+     }
+    }
+   ]
+  },
+  "cruise": {
+   "label": "Cruise",
+   "tags": {
+    "aggression": -0.3,
+    "risk": -0.7
+   },
+   "effects": [
+    {
+     "target": "self",
+     "var": "speed",
+     "add": {
+      "mul": [
+       {
+        "sub": [
+         0.6,
+         {
+          "var": "speed"
+         }
+        ]
+       },
+       0.5
+      ]
+     }
+    },
+    {
+     "target": "self",
+     "var": "tyre",
+     "add": -0.01
+    }
+   ]
+  },
+  "defend": {
+   "label": "Defend",
+   "tags": {
+    "aggression": -0.4,
+    "risk": -0.3
+   },
+   "requires": [
+    {
+     "gte": [
+      {
+       "var": "progress"
+      },
+      {
+       "other": "progress"
+      }
+     ]
+    }
+   ],
+   "effects": [
+    {
+     "target": "self",
+     "var": "speed",
+     "add": -0.03
+    },
+    {
+     "target": "self",
+     "var": "tyre",
+     "add": -0.02
+    }
+   ]
+  },
+  "overtake": {
+   "label": "Overtake",
+   "tags": {
+    "aggression": 1.0,
+    "risk": 0.6
+   },
+   "requires": [
+    {
+     "lt": [
+      {
+       "var": "progress"
+      },
+      {
+       "other": "progress"
+      }
+     ]
+    }
+   ],
+   "effects": [
+    {
+     "target": "self",
+     "var": "speed",
+     "add": 0.08
+    },
+    {
+     "target": "self",
+     "var": "tyre",
+     "add": -0.04
+    },
+    {
+     "target": "self",
+     "var": "progress",
+     "add": {
+      "if": [
+       {
+        "lt": [
+         {
+          "sub": [
+           {
+            "other": "progress"
+           },
+           {
+            "var": "progress"
+           }
+          ]
+         },
+         0.04
+        ]
+       },
+       0.01,
+       0
+      ]
+     }
+    }
+   ]
+  },
+  "pit": {
+   "label": "Pit stop",
+   "tags": {
+    "aggression": -0.8,
+    "risk": -0.5
+   },
+   "cooldown": 12,
+   "requires": [
+    {
+     "lt": [
+      {
+       "var": "tyre"
+      },
+      0.6
+     ]
+    }
+   ],
+   "effects": [
+    {
+     "target": "self",
+     "var": "tyre",
+     "set": 1.0
+    },
+    {
+     "target": "self",
+     "var": "progress",
+     "add": -0.06
+    },
+    {
+     "target": "self",
+     "var": "speed",
+     "set": 0.3
+    }
+   ]
+  }
+ },
+ "interactions": [
+  {
+   "when": [
+    "overtake",
+    "defend"
+   ],
+   "effects": [
+    {
+     "target": "self",
+     "var": "progress",
+     "add": -0.012
+    }
+   ]
+  }
+ ],
+ "upkeep": [
+  {
+   "target": "self",
+   "var": "progress",
+   "add": {
+    "mul": [
+     {
+      "var": "speed"
+     },
+     0.068,
+     {
+      "add": [
+       0.55,
+       {
+        "mul": [
+         {
+          "var": "tyre"
+         },
+         0.45
+        ]
+       }
+      ]
+     },
+     {
+      "sub": [
+       1,
+       {
+        "mul": [
+         {
+          "shared": "wet"
+         },
+         0.25
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "target": "self",
+   "var": "speed",
+   "add": -0.02
+  }
+ ],
+ "events": [
+  {
+   "id": "rain",
+   "chance": 0.05,
+   "duration": 8,
+   "start": [
+    {
+     "target": "shared",
+     "var": "wet",
+     "set": 1
+    }
+   ],
+   "end": [
+    {
+     "target": "shared",
+     "var": "wet",
+     "set": 0
+    }
+   ]
+  }
+ ],
+ "observations": [
+  {
+   "feature": "gap",
+   "expr": {
+    "sub": [
+     {
+      "var": "progress"
+     },
+     {
+      "other": "progress"
+     }
+    ]
+   }
+  },
+  {
+   "feature": "speed",
+   "expr": {
+    "var": "speed"
+   }
+  },
+  {
+   "feature": "tyre",
+   "expr": {
+    "var": "tyre"
+   }
+  },
+  {
+   "feature": "wet",
+   "expr": {
+    "shared": "wet"
+   }
+  },
+  {
+   "feature": "time",
+   "expr": {
+    "div": [
+     {
+      "time": true
+     },
+     36
+    ]
+   }
+  },
+  {
+   "feature": "leading",
+   "expr": {
+    "gte": [
+     {
+      "var": "progress"
+     },
+     {
+      "other": "progress"
+     }
+    ]
+   }
+  }
+ ],
+ "end": {
+  "win_if": [
+   {
+    "gte": [
+     {
+      "var": "progress"
+     },
+     1.0
+    ]
+   }
+  ],
+  "score": {
+   "var": "progress"
+  }
+ },
+ "metrics": {
+  "switches_while_wet": "count option changes on ticks where wet is 1",
+  "spins": "state spins"
+ }
+}

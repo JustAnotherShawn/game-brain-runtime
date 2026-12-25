@@ -1,0 +1,105 @@
+{
+  "format": "jac-game-brain/2",
+  "model": {
+    "format": "jac-game-brain/1",
+    "kind": "win",
+    "features": [
+      "bias",
+      "gap",
+      "leading",
+      "speed",
+      "time",
+      "tyre",
+      "wet"
+    ],
+    "options": {
+      "cruise": [
+        -0.77233,
+        1.84476,
+        0.42543,
+        -0.38484,
+        0.4081,
+        0.72855,
+        0.4599
+      ],
+      "defend": [
+        -0.11928,
+        0.42058,
+        -0.11928,
+        0.48743,
+        0.05092,
+        -0.14458,
+        0.18591
+      ],
+      "overtake": [
+        -0.71729,
+        0.60555,
+        0.0,
+        0.63928,
+        -0.74774,
+        0.65701,
+        0.16813
+      ],
+      "pit": [
+        -0.21961,
+        0.24252,
+        0.55877,
+        -0.11853,
+        -0.24457,
+        0.0092,
+        0.12332
+      ],
+      "push": [
+        -1.0054,
+        2.21511,
+        0.47267,
+        0.57201,
+        0.75197,
+        0.29758,
+        -0.43201
+      ]
+    },
+    "pace": 28,
+    "meta": {
+      "matches": 2000,
+      "rows": 58092,
+      "c": 0.5,
+      "holdout": 0.2
+    },
+    "labels": {
+      "push": "Push",
+      "cruise": "Cruise",
+      "defend": "Defend",
+      "overtake": "Overtake",
+      "pit": "Pit stop"
+    }
+  },
+  "provenance": {
+    "game": "racing",
+    "digest": "5ef90c3926cf9f71a0c8c2ed3e3c240fb1df0b24a91957a9393f20d185e342e8",
+    "matches": 2000,
+    "trainer": "explorer self-play, switch 0.25",
+    "tags": {
+      "push": {
+        "aggression": 0.8,
+        "risk": 0.9
+      },
+      "cruise": {
+        "aggression": -0.3,
+        "risk": -0.7
+      },
+      "defend": {
+        "aggression": -0.4,
+        "risk": -0.3
+      },
+      "overtake": {
+        "aggression": 1.0,
+        "risk": 0.6
+      },
+      "pit": {
+        "aggression": -0.8,
+        "risk": -0.5
+      }
+    }
+  }
+}

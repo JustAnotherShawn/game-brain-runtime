@@ -1,0 +1,91 @@
+{
+ "format": "jac-game-brain/2",
+ "model": {
+  "format": "jac-game-brain/1",
+  "kind": "win",
+  "features": [
+   "bias",
+   "food",
+   "health",
+   "shelter",
+   "storm",
+   "time",
+   "tools"
+  ],
+  "options": {
+   "craft": [
+    -0.25344,
+    0.5984,
+    -0.09081,
+    0.11103,
+    0.0846,
+    0.24432,
+    0.16876
+   ],
+   "gather": [
+    -0.86773,
+    0.59843,
+    1.07826,
+    0.6048,
+    -0.12921,
+    0.26216,
+    0.7384
+   ],
+   "retreat": [
+    -1.23761,
+    1.1786,
+    0.63995,
+    0.05636,
+    0.1261,
+    0.11489,
+    0.13282
+   ],
+   "shelter": [
+    -1.83467,
+    2.04914,
+    0.93339,
+    0.00727,
+    0.0612,
+    0.07084,
+    0.03228
+   ]
+  },
+  "pace": 54,
+  "meta": {
+   "matches": 2000,
+   "rows": 66018,
+   "c": 0.5,
+   "holdout": 0.2
+  },
+  "labels": {
+   "gather": "Gather",
+   "shelter": "Build shelter",
+   "craft": "Craft tools",
+   "retreat": "Retreat and rest"
+  }
+ },
+ "provenance": {
+  "game": "survival",
+  "digest": "9b099622f1a1657776384a3dd472e463a7fd2b5efecde09e67a18d4c54e26fe6",
+  "matches": 2000,
+  "trainer": "explorer self-play, switch 0.25",
+  "tags": {
+   "gather": {
+    "aggression": 0.4,
+    "risk": 0.8
+   },
+   "shelter": {
+    "aggression": -0.6,
+    "risk": -0.7
+   },
+   "craft": {
+    "aggression": 0.0,
+    "risk": 0.2
+   },
+   "retreat": {
+    "aggression": -1.0,
+    "risk": -1.0
+   }
+  }
+ }
+}

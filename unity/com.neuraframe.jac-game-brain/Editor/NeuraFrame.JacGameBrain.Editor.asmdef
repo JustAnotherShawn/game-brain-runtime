@@ -1,0 +1,14 @@
+{
+    "name": "NeuraFrame.JacGameBrain.Editor",
+    "rootNamespace": "NeuraFrame.JacGameBrain.Editor",
+    "references": ["NeuraFrame.JacGameBrain", "NeuraFrame.JacGameBrain.Unity"],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,130 @@
+{
+  "format": "jac-game-brain/2",
+  "model": {
+    "format": "jac-game-brain/1",
+    "kind": "win",
+    "features": [
+      "bias",
+      "army_share",
+      "base_share",
+      "eco_share",
+      "en_air",
+      "en_inf",
+      "en_tow",
+      "en_veh",
+      "time"
+    ],
+    "options": {
+      "air": [
+        0.18098,
+        2.0576,
+        0.35041,
+        -0.07206,
+        -0.68493,
+        -1.84525,
+        -1.83061,
+        0.2654,
+        -0.43804
+      ],
+      "armor": [
+        0.26229,
+        2.16287,
+        0.02158,
+        -0.01944,
+        -1.39285,
+        -1.35471,
+        -1.53683,
+        -0.4174,
+        -0.39307
+      ],
+      "balanced": [
+        -0.64828,
+        2.26612,
+        -0.03809,
+        -0.61771,
+        -0.87464,
+        -0.73471,
+        -0.96695,
+        -0.86312,
+        0.15398
+      ],
+      "boom": [
+        -1.02635,
+        1.71337,
+        -0.28402,
+        -0.64451,
+        -0.42948,
+        -0.13207,
+        1.22754,
+        -0.72537,
+        0.4505
+      ],
+      "rush": [
+        0.7007,
+        1.6976,
+        0.33648,
+        0.94756,
+        0.4319,
+        -1.55355,
+        -2.32936,
+        -0.66069,
+        -0.6327
+      ],
+      "turtle": [
+        -0.81946,
+        -0.11605,
+        -0.53255,
+        1.82896,
+        0.18193,
+        0.01287,
+        0.34999,
+        -0.20732,
+        0.55723
+      ]
+    },
+    "pace": 210,
+    "meta": {
+      "matches": 2000,
+      "rows": 22992,
+      "c": 0.5,
+      "holdout": 0.2
+    },
+    "labels": {
+      "boom": "Economic boom",
+      "rush": "Infantry rush",
+      "armor": "Armored push",
+      "air": "Air power",
+      "turtle": "Fortress",
+      "balanced": "Balanced army"
+    }
+  },
+  "provenance": {
+    "game": "strategy",
+    "digest": "b37d5c7630f7f2e550bf0940bb41ced1f63718afed3c6a25d39947cca1a7acb6",
+    "matches": 2000,
+    "trainer": "explorer self-play, switch 0.25",
+    "tags": {
+      "boom": {
+        "aggression": -0.5,
+        "risk": 0.5
+      },
+      "rush": {
+        "aggression": 1.0,
+        "risk": 0.6
+      },
+      "armor": {
+        "aggression": 0.4,
+        "risk": 0.0
+      },
+      "air": {
+        "aggression": 0.5,
+        "risk": 0.3
+      },
+      "turtle": {
+        "aggression": -1.0,
+        "risk": -0.8
+      },
+      "balanced": {}
+    }
+  }
+}

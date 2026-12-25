@@ -1,0 +1,203 @@
+{
+ "practice_training": {
+  "minRows": 40,
+  "holdoutPercent": 20,
+  "options_fitted": [
+   "attack",
+   "defend",
+   "heal",
+   "negotiate"
+  ],
+  "sample_model_options": [
+   "attack",
+   "defend",
+   "heal",
+   "negotiate"
+  ]
+ },
+ "tournament": "pkg-rpg",
+ "status": "done",
+ "matches": 672,
+ "draws": 180,
+ "baseline": {
+  "share": 0.5,
+  "why": "two seats: an even contest gives each side half the wins",
+  "teams": "one agent per side"
+ },
+ "entrants": {
+  "aggressor": {
+   "matches": 168,
+   "wins": 88,
+   "losses": 18,
+   "draws": 62,
+   "win": 0.5238,
+   "interval95": [
+    0.4486,
+    0.598
+   ],
+   "score_share": 0.7083,
+   "plan_diversity": 0.0,
+   "predictability": {
+    "option": "attack",
+    "share": 1.0
+   }
+  },
+  "baseline": {
+   "matches": 168,
+   "wins": 21,
+   "losses": 143,
+   "draws": 4,
+   "win": 0.125,
+   "interval95": [
+    0.0832,
+    0.1835
+   ],
+   "score_share": 0.1369,
+   "plan_diversity": 0.887,
+   "predictability": {
+    "option": "attack",
+    "share": 0.3334
+   }
+  },
+  "careful": {
+   "matches": 168,
+   "wins": 81,
+   "losses": 37,
+   "draws": 50,
+   "win": 0.4821,
+   "interval95": [
+    0.4078,
+    0.5573
+   ],
+   "score_share": 0.631,
+   "plan_diversity": 0.4751,
+   "predictability": {
+    "option": "attack",
+    "share": 0.7719
+   }
+  },
+  "gambler": {
+   "matches": 168,
+   "wins": 69,
+   "losses": 37,
+   "draws": 62,
+   "win": 0.4107,
+   "interval95": [
+    0.3391,
+    0.4863
+   ],
+   "score_share": 0.5952,
+   "plan_diversity": 0.1568,
+   "predictability": {
+    "option": "attack",
+    "share": 0.9772
+   }
+  },
+  "general": {
+   "matches": 168,
+   "wins": 75,
+   "losses": 36,
+   "draws": 57,
+   "win": 0.4464,
+   "interval95": [
+    0.3733,
+    0.522
+   ],
+   "score_share": 0.6161,
+   "plan_diversity": 0.1611,
+   "predictability": {
+    "option": "attack",
+    "share": 0.9534
+   }
+  },
+  "rival": {
+   "matches": 168,
+   "wins": 77,
+   "losses": 32,
+   "draws": 59,
+   "win": 0.4583,
+   "interval95": [
+    0.3848,
+    0.5338
+   ],
+   "score_share": 0.6339,
+   "plan_diversity": 0.126,
+   "predictability": {
+    "option": "attack",
+    "share": 0.9827
+   }
+  },
+  "strategist": {
+   "matches": 168,
+   "wins": 81,
+   "losses": 24,
+   "draws": 63,
+   "win": 0.4821,
+   "interval95": [
+    0.4078,
+    0.5573
+   ],
+   "score_share": 0.6696,
+   "plan_diversity": 0.1541,
+   "predictability": {
+    "option": "attack",
+    "share": 0.9567
+   }
+  },
+  "survivor": {
+   "matches": 168,
+   "wins": 0,
+   "losses": 165,
+   "draws": 3,
+   "win": 0.0,
+   "interval95": [
+    0.0,
+    0.0224
+   ],
+   "score_share": 0.0089,
+   "plan_diversity": 0.418,
+   "predictability": {
+    "option": "defend",
+    "share": 0.7867
+   }
+  }
+ },
+ "seat_wins": [
+  {
+   "count": 280,
+   "of": 672,
+   "share": 0.4167,
+   "interval95": [
+    0.38,
+    0.4543
+   ]
+  },
+  {
+   "count": 212,
+   "of": 672,
+   "share": 0.3155,
+   "interval95": [
+    0.2815,
+    0.3516
+   ]
+  }
+ ],
+ "flags": [
+  {
+   "flag": "seat_bias",
+   "seat": 0,
+   "detail": "seat 0 won 280 of 492 decided matches; equal seats would be near 50%"
+  },
+  {
+   "flag": "seat_bias",
+   "seat": 1,
+   "detail": "seat 1 won 212 of 492 decided matches; equal seats would be near 50%"
+  }
+ ],
+ "top_findings": [
+  "survivor reverses a decision 13.6 times per match (A to B and straight back)",
+  "baseline reverses a decision 2.6 times per match (A to B and straight back)",
+  "aggressor has the best win rate but uses attack 100% of the time: predictable play a person may find dull or exploit"
+ ],
+ "note": "Measured by playing this tournament through Just Another Classifier (arena.start); rerun tournament.json to reproduce it exactly."
+}

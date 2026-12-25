@@ -1,0 +1,192 @@
+{
+ "practice_training": {
+  "minRows": 40,
+  "holdoutPercent": 20,
+  "options_fitted": [
+   "craft",
+   "gather",
+   "retreat",
+   "shelter"
+  ],
+  "sample_model_options": [
+   "craft",
+   "gather",
+   "retreat",
+   "shelter"
+  ]
+ },
+ "tournament": "pkg-survival",
+ "status": "done",
+ "matches": 672,
+ "draws": 30,
+ "baseline": {
+  "share": 0.5,
+  "why": "two seats: an even contest gives each side half the wins",
+  "teams": "one agent per side"
+ },
+ "entrants": {
+  "aggressor": {
+   "matches": 168,
+   "wins": 49,
+   "losses": 101,
+   "draws": 18,
+   "win": 0.2917,
+   "interval95": [
+    0.2282,
+    0.3644
+   ],
+   "score_share": 0.3452,
+   "plan_diversity": 0.1282,
+   "predictability": {
+    "option": "gather",
+    "share": 0.9823
+   }
+  },
+  "baseline": {
+   "matches": 168,
+   "wins": 89,
+   "losses": 79,
+   "draws": 0,
+   "win": 0.5298,
+   "interval95": [
+    0.4545,
+    0.6037
+   ],
+   "score_share": 0.5298,
+   "plan_diversity": 0.9063,
+   "predictability": {
+    "option": "shelter",
+    "share": 0.3409
+   }
+  },
+  "careful": {
+   "matches": 168,
+   "wins": 24,
+   "losses": 136,
+   "draws": 8,
+   "win": 0.1429,
+   "interval95": [
+    0.0979,
+    0.2038
+   ],
+   "score_share": 0.1667,
+   "plan_diversity": 0.2838,
+   "predictability": {
+    "option": "retreat",
+    "share": 0.8856
+   }
+  },
+  "gambler": {
+   "matches": 168,
+   "wins": 48,
+   "losses": 102,
+   "draws": 18,
+   "win": 0.2857,
+   "interval95": [
+    0.2228,
+    0.3582
+   ],
+   "score_share": 0.3393,
+   "plan_diversity": 0.1087,
+   "predictability": {
+    "option": "gather",
+    "share": 0.9773
+   }
+  },
+  "general": {
+   "matches": 168,
+   "wins": 141,
+   "losses": 23,
+   "draws": 4,
+   "win": 0.8393,
+   "interval95": [
+    0.7763,
+    0.8871
+   ],
+   "score_share": 0.8512,
+   "plan_diversity": 0.5095,
+   "predictability": {
+    "option": "gather",
+    "share": 0.8235
+   }
+  },
+  "rival": {
+   "matches": 168,
+   "wins": 127,
+   "losses": 37,
+   "draws": 4,
+   "win": 0.756,
+   "interval95": [
+    0.6858,
+    0.8147
+   ],
+   "score_share": 0.7679,
+   "plan_diversity": 0.3185,
+   "predictability": {
+    "option": "gather",
+    "share": 0.86
+   }
+  },
+  "strategist": {
+   "matches": 168,
+   "wins": 148,
+   "losses": 20,
+   "draws": 0,
+   "win": 0.881,
+   "interval95": [
+    0.8233,
+    0.9216
+   ],
+   "score_share": 0.881,
+   "plan_diversity": 0.4259,
+   "predictability": {
+    "option": "gather",
+    "share": 0.7779
+   }
+  },
+  "survivor": {
+   "matches": 168,
+   "wins": 16,
+   "losses": 144,
+   "draws": 8,
+   "win": 0.0952,
+   "interval95": [
+    0.0595,
+    0.1491
+   ],
+   "score_share": 0.119,
+   "plan_diversity": 0.1806,
+   "predictability": {
+    "option": "retreat",
+    "share": 0.9458
+   }
+  }
+ },
+ "seat_wins": [
+  {
+   "count": 311,
+   "of": 672,
+   "share": 0.4628,
+   "interval95": [
+    0.4254,
+    0.5006
+   ]
+  },
+  {
+   "count": 331,
+   "of": 672,
+   "share": 0.4926,
+   "interval95": [
+    0.4549,
+    0.5303
+   ]
+  }
+ ],
+ "flags": [],
+ "top_findings": [
+  "baseline reverses a decision 16.7 times per match (A to B and straight back)",
+  "aggressor scores 0.0 of 24 against general (0%, 95% interval 0% to 14%; wins plus shared draws)",
+  "aggressor scores 0.0 of 24 against rival (0%, 95% interval 0% to 14%; wins plus shared draws)"
+ ],
+ "note": "Measured by playing this tournament through Just Another Classifier (arena.start); rerun tournament.json to reproduce it exactly."
+}

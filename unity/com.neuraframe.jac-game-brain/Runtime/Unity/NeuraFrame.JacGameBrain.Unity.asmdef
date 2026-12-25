@@ -1,0 +1,14 @@
+{
+    "name": "NeuraFrame.JacGameBrain.Unity",
+    "rootNamespace": "NeuraFrame.JacGameBrain.Unity",
+    "references": ["NeuraFrame.JacGameBrain"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

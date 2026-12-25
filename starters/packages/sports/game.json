@@ -1,0 +1,506 @@
+{
+ "format": "jac-game-starter/1",
+ "id": "sports",
+ "name": "Two-a-side football",
+ "genre": "sports",
+ "summary": "Two teams of two. With the ball each player is a playmaker (pass: moves the ball up) or the striker (shoot: carries the ball too, and finishes once it is close); without it, a defender (reposition: slows the other team, recovers stamina) or the presser (press: wins the ball back). One striker and one presser per team. A team needs both roles to score and to defend.",
+ "question": "Can two teammates avoid competing for the same assignment?",
+ "initiative": "simultaneous",
+ "sides": 2,
+ "agents_per_side": 2,
+ "tick": 1.0,
+ "length": 90.0,
+ "leader_var": "goals",
+ "team_features": true,
+ "state": {
+  "ball": {
+   "init": 0.0,
+   "min": 0.0,
+   "max": 1.0
+  },
+  "field": {
+   "init": 0.3,
+   "min": 0.0,
+   "max": 1.0
+  },
+  "goals": {
+   "init": 0.0
+  },
+  "stamina": {
+   "init": 1.0,
+   "min": 0.0,
+   "max": 1.0
+  },
+  "playmakers": {
+   "init": 0.0
+  },
+  "strikers": {
+   "init": 0.0
+  },
+  "defenders": {
+   "init": 0.0
+  },
+  "pressers": {
+   "init": 0.0
+  },
+  "shot": {
+   "init": 0.0
+  },
+  "steal": {
+   "init": 0.0
+  },
+  "had": {
+   "init": 0.0
+  }
+ },
+ "shared": {
+  "kickoff": {
+   "init": 0.0
+  }
+ },
+ "setup_shared": [
+  {
+   "target": "shared",
+   "var": "kickoff",
+   "set": {
+    "if": [
+     {
+      "lt": [
+       {
+        "rand": [
+         0,
+         1
+        ]
+       },
+       0.5
+      ]
+     },
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ "setup": [
+  {
+   "target": "self",
+   "var": "ball",
+   "set": {
+    "eq": [
+     {
+      "shared": "kickoff"
+     },
+     {
+      "seat": true
+     }
+    ]
+   }
+  }
+ ],
+ "options": {
+  "pass": {
+   "label": "Pass (playmaker)",
+   "tags": {
+    "aggression": 0.3,
+    "risk": 0.2
+   },
+   "requires": [
+    {
+     "gte": [
+      {
+       "var": "ball"
+      },
+      1
+     ]
+    }
+   ],
+   "effects": [
+    {
+     "target": "self",
+     "var": "playmakers",
+     "add": 1
+    }
+   ]
+  },
+  "shoot": {
+   "label": "Shoot (striker)",
+   "tags": {
+    "aggression": 0.9,
+    "risk": 0.8
+   },
+   "exclusive": true,
+   "requires": [
+    {
+     "gte": [
+      {
+       "var": "ball"
+      },
+      1
+     ]
+    }
+   ],
+   "effects": [
+    {
+     "target": "self",
+     "var": "strikers",
+     "add": 1
+    }
+   ]
+  },
+  "reposition": {
+   "label": "Reposition (defender)",
+   "tags": {
+    "aggression": -0.4,
+    "risk": -0.6
+   },
+   "requires": [
+    {
+     "lt": [
+      {
+       "var": "ball"
+      },
+      1
+     ]
+    }
+   ],
+   "effects": [
+    {
+     "target": "self",
+     "var": "defenders",
+     "add": 1
+    }
+   ]
+  },
+  "press": {
+   "label": "Press (presser)",
+   "tags": {
+    "aggression": 0.7,
+    "risk": 0.5
+   },
+   "exclusive": true,
+   "requires": [
+    {
+     "lt": [
+      {
+       "var": "ball"
+      },
+      1
+     ]
+    }
+   ],
+   "effects": [
+    {
+     "target": "self",
+     "var": "pressers",
+     "add": 1
+    }
+   ]
+  }
+ },
+ "upkeep": [
+  [
+   {
+    "target": "self",
+    "var": "had",
+    "set": {
+     "var": "ball"
+    }
+   },
+   {
+    "target": "self",
+    "var": "field",
+    "add": {
+     "mul": [
+      {
+       "var": "ball"
+      },
+      {
+       "max": [
+        0,
+        {
+         "sub": [
+          {
+           "mul": [
+            0.12,
+            {
+             "add": [
+              {
+               "var": "playmakers"
+              },
+              {
+               "var": "strikers"
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "mul": [
+            0.05,
+            {
+             "other": "defenders"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "target": "self",
+    "var": "shot",
+    "set": {
+     "mul": [
+      {
+       "var": "ball"
+      },
+      {
+       "gte": [
+        {
+         "var": "field"
+        },
+        0.8
+       ]
+      },
+      {
+       "gte": [
+        {
+         "var": "strikers"
+        },
+        1
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "target": "self",
+    "var": "goals",
+    "add": {
+     "mul": [
+      {
+       "var": "shot"
+      },
+      {
+       "lt": [
+        {
+         "rand": [
+          0,
+          1
+         ]
+        },
+        0.55
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "target": "self",
+    "var": "steal",
+    "set": {
+     "mul": [
+      {
+       "sub": [
+        1,
+        {
+         "var": "ball"
+        }
+       ]
+      },
+      {
+       "lt": [
+        {
+         "rand": [
+          0,
+          1
+         ]
+        },
+        {
+         "mul": [
+          0.2,
+          {
+           "var": "pressers"
+          },
+          {
+           "var": "stamina"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  [
+   {
+    "target": "self",
+    "var": "ball",
+    "set": {
+     "if": [
+      {
+       "var": "had"
+      },
+      {
+       "if": [
+        {
+         "max": [
+          {
+           "var": "shot"
+          },
+          {
+           "other": "steal"
+          }
+         ]
+        },
+        0,
+        1
+       ]
+      },
+      {
+       "if": [
+        {
+         "max": [
+          {
+           "other": "shot"
+          },
+          {
+           "var": "steal"
+          }
+         ]
+        },
+        1,
+        0
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "target": "self",
+    "var": "field",
+    "set": {
+     "if": [
+      {
+       "gt": [
+        {
+         "var": "ball"
+        },
+        {
+         "var": "had"
+        }
+       ]
+      },
+      0.3,
+      {
+       "var": "field"
+      }
+     ]
+    }
+   },
+   {
+    "target": "self",
+    "var": "stamina",
+    "add": {
+     "sub": [
+      {
+       "mul": [
+        0.03,
+        {
+         "var": "defenders"
+        }
+       ]
+      },
+      {
+       "mul": [
+        0.03,
+        {
+         "var": "pressers"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  [
+   {
+    "target": "self",
+    "var": "playmakers",
+    "set": 0
+   },
+   {
+    "target": "self",
+    "var": "strikers",
+    "set": 0
+   },
+   {
+    "target": "self",
+    "var": "defenders",
+    "set": 0
+   },
+   {
+    "target": "self",
+    "var": "pressers",
+    "set": 0
+   }
+  ]
+ ],
+ "observations": [
+  {
+   "feature": "ball",
+   "expr": {
+    "var": "ball"
+   }
+  },
+  {
+   "feature": "field",
+   "expr": {
+    "var": "field"
+   }
+  },
+  {
+   "feature": "stamina",
+   "expr": {
+    "var": "stamina"
+   }
+  },
+  {
+   "feature": "goal_diff",
+   "expr": {
+    "sub": [
+     {
+      "var": "goals"
+     },
+     {
+      "other": "goals"
+     }
+    ]
+   }
+  },
+  {
+   "feature": "time",
+   "expr": {
+    "div": [
+     {
+      "time": true
+     },
+     90
+    ]
+   }
+  }
+ ],
+ "end": {
+  "score": {
+   "var": "goals"
+  }
+ },
+ "metrics": {
+  "double_assignments": "ticks where both teammates asked for the striker or presser role (one is refused: exclusive)",
+  "roles": "role usage per seat"
+ }
+}

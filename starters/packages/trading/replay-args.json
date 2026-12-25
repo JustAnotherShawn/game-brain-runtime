@@ -1,0 +1,42 @@
+{
+ "game": "trading",
+ "seed": 1,
+ "seats": [
+  {
+   "model": {
+    "starter": "trading"
+   },
+   "profile": "rival",
+   "difficulty": "hard",
+   "seed": 11
+  },
+  {
+   "model": {
+    "starter": "trading"
+   },
+   "profile": {
+    "format": "jac-game-profile/1",
+    "id": "careful",
+    "name": "Careful strategist",
+    "base": "strategist",
+    "traits": {
+     "aggression": 0.5,
+     "risk": 0.1,
+     "patience": 0.95,
+     "adaptability": 0.7,
+     "switching": 0.3,
+     "variety": 0.3,
+     "memory": 0.3,
+     "counter_strength": 0.5
+    },
+    "prefer": {},
+    "avoid": {
+     "stockpile": 0.6
+    },
+    "timing": {}
+   },
+   "difficulty": "normal",
+   "seed": 30
+  }
+ ]
+}

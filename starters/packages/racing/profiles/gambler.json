@@ -1,0 +1,19 @@
+{
+ "format": "jac-game-profile/1",
+ "id": "gambler",
+ "name": "Gambler",
+ "base": "gambler",
+ "traits": {
+  "aggression": 0.6,
+  "risk": 0.95,
+  "patience": 0.25,
+  "adaptability": 0.4,
+  "switching": 0.75,
+  "variety": 0.95,
+  "memory": 0.0,
+  "counter_strength": 0.5
+ },
+ "prefer": {},
+ "avoid": {},
+ "timing": {}
+}
