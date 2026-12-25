@@ -432,6 +432,9 @@ namespace NeuraFrame.JacGameBrain
             return output;
         }
 
+        // only read-only tables: nothing to reset between play sessions (the core has no engine reference, so
+        // Unity's static-cleanup attribute is not available here)
+#pragma warning disable UAL0010, UAL0013
         sealed class SeatComparer : IComparer<KeyValuePair<int, int>>
         {
             public static readonly SeatComparer Instance = new SeatComparer();

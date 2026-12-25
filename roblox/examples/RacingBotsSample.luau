@@ -1,5 +1,5 @@
 --!nonstrict
--- Sample: bots race on the server with JAC Game Brain 2.0 (Just Another Classifier).
+-- Sample: bots race on the server with Game Brain 2.0 (Just Another Classifier).
 --
 -- The Racing starter (starters/racing.json) runs tick by tick on the server. Seat 0 is a Rival bot (hard) that
 -- keeps a memory per player id and opens with a counter once it has seen a habit; seat 1 stands in for the player
@@ -10,9 +10,10 @@
 -- and shows the latest decision text to clients through ReplicatedStorage.JacGameBrainStatus (a StringValue the
 -- server writes; clients only read it, they never run the brain).
 --
--- Setup (see roblox/README.md): ServerStorage.JacGameBrain (the runtime), ServerStorage.JacGameBrainData with the
--- StringValues RacingSpec (starters/racing.json) and RacingModel (starters/models/racing.json), this module in
--- ServerStorage.JacGameBrainExamples, and the RacingBotsServer Script in ServerScriptService.
+-- Setup (see the README): ServerStorage.JacGameBrain (the runtime); ServerStorage.JacGameBrainData with the Racing
+-- starter and its model, either as an engine package lays them out (ModuleScripts games/racing and
+-- models/starter-racing, each returning JSON text) or as StringValues RacingSpec and RacingModel; this module in
+-- ServerStorage.JacGameBrainExamples; and the RacingBotsServer Script in ServerScriptService.
 
 local ServerStorage = game:GetService("ServerStorage")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -48,14 +49,46 @@ local function stringValue(parent: Instance, name: string): StringValue
 	return v :: StringValue
 end
 
--- Loads the spec and model once (JSON text in StringValues; no HttpService, no online service).
+-- The JSON text of a StringValue or of a ModuleScript that returns it.
+local function textOf(inst: Instance): string
+	if inst:IsA("StringValue") then
+		return inst.Value
+	end
+	return require(inst :: ModuleScript)
+end
+
+-- The first of the given paths (folder/name) that exists under the data folder.
+local function findData(data: Instance, paths: { string }): Instance?
+	for _, path in paths do
+		local cur: Instance? = data
+		for part in string.gmatch(path, "[^/]+") do
+			cur = cur and cur:FindFirstChild(part)
+		end
+		if cur then
+			return cur
+		end
+	end
+	return nil
+end
+
+-- Loads the spec and model once (JSON text; no HttpService, no online service). Waits at most 10 seconds for the
+-- data folder, then says exactly what is missing instead of waiting forever.
 local function loadData()
-	local data = ServerStorage:WaitForChild("JacGameBrainData")
-	local spec = JacGameBrain.jsonDecode((data:WaitForChild("RacingSpec") :: StringValue).Value)
-	local modelFile = JacGameBrain.jsonDecode((data:WaitForChild("RacingModel") :: StringValue).Value)
+	local data = ServerStorage:WaitForChild("JacGameBrainData", 10)
+	assert(data, "add a Folder JacGameBrainData in ServerStorage with the Racing starter (games/racing) and its model (models/starter-racing)")
+	local specInst = findData(data, { "games/racing", "RacingSpec" })
+	assert(specInst, "add the Racing starter: JacGameBrainData.games.racing (ModuleScript from the package) or a StringValue RacingSpec")
+	local modelInst = findData(data, { "models/starter-racing", "RacingModel" })
+	assert(modelInst, "add the racing model: JacGameBrainData.models.starter-racing (ModuleScript from the package) or a StringValue RacingModel")
+	local spec = JacGameBrain.jsonDecode(textOf(specInst))
+	local file = JacGameBrain.jsonDecode(textOf(modelInst))
 	local problems = JacGameBrain.Starter.check(spec)
 	assert(#problems == 0, "racing spec: " .. table.concat(problems, "; "))
-	return spec, modelFile.model, modelFile.provenance.tags
+	-- a package model carries its tags; a jac-game-brain/2 file keeps them in provenance
+	if file.model ~= nil then
+		return spec, file.model, (file.provenance and file.provenance.tags) or file.model.tags
+	end
+	return spec, file, file.tags
 end
 
 -- Each player's memory, kept on the server for the session and mirrored as JSON in a StringValue.

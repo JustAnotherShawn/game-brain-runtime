@@ -10,6 +10,9 @@ using System.Text.RegularExpressions;
 namespace NeuraFrame.JacGameBrain
 {
     /// <summary>One match of a starter specification. Sides are seats 0..n-1; agents are (side, index) pairs.</summary>
+    // only read-only tables: nothing to reset between play sessions (the core has no engine reference, so
+    // Unity's static-cleanup attribute is not available here)
+#pragma warning disable UAL0010, UAL0013
     public sealed class StarterMatch
     {
         public const string StarterFormat = "jac-game-starter/1";

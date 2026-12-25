@@ -196,6 +196,9 @@ namespace NeuraFrame.JacGameBrain
     }
 
     /// <summary>Plain UTF-8 (no byte order mark), "\n" line endings.</summary>
+    // only read-only tables: nothing to reset between play sessions (the core has no engine reference, so
+    // Unity's static-cleanup attribute is not available here)
+#pragma warning disable UAL0010, UAL0013
     public static class JacFiles
     {
         static readonly Encoding Utf8 = new UTF8Encoding(false);

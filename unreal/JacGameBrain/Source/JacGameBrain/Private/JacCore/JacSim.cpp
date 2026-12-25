@@ -972,6 +972,23 @@ bool WriteReplay(const std::string& Path, const Value& Record, const std::vector
 		{
 			// lets Just Another Classifier replay, compare and resimulate the match
 			Out.Find("game")->Set("digest", Run["game"]["digest"]);
+			// each recorded agent names the same agent as the recipe, so the app can confirm the recipe
+			Value* Agents = Out.Find("agents");
+			const int Aps = Out["agents_per_side"].IsNumber() ? static_cast<int>(Out["agents_per_side"].Num()) : 1;
+			if (Agents && Agents->IsArray() && Run["seats"].IsArray())
+			{
+				for (size_t I = 0; I < Run["seats"].Size(); ++I)
+				{
+					for (size_t K = 0; K < Run["seats"].At(I).Size(); ++K)
+					{
+						const size_t Index = I * Aps + K;
+						if (Index < Agents->Size() && Agents->At(Index).IsObject())
+						{
+							Agents->At(Index).Set("agent", Run["seats"].At(I).At(K));
+						}
+					}
+				}
+			}
 			Out.Set("run", Run);
 		}
 	}

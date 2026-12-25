@@ -66,6 +66,9 @@ namespace NeuraFrame.JacGameBrain.Tests
         [Test] public void Parity_MatchRunner() { RunFixture("sims"); }
     }
 
+    // only read-only tables: nothing to reset between play sessions (the core has no engine reference, so
+    // Unity's static-cleanup attribute is not available here)
+#pragma warning disable UAL0010, UAL0013
     public class JsonTests
     {
         static readonly object[][] Doubles =

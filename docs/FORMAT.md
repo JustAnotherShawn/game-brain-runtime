@@ -65,7 +65,7 @@ Every runtime reads and writes these the same way. The app's Games projects and 
 | `jac-game-roster/1` | Many bots: slots (a model, a personality, a difficulty and a seed each), groups with a commander (the General) and directives, shared resources. |
 | `jac-game-team-state/1` | A saved team mid-match, bound to its roster and versions, to resume in a fresh process. |
 | `jac-game-starter/1` | A portable game: state, options with effects and requirements, observations, rounds, events and initiative. The seven starters in `starters/` use it. |
-| `jac-game-replay/1` | One match: its recipe (game digest, seed, every agent), every tick's inputs and choices, receipts and the result. |
+| `jac-game-replay/1` | One match: every tick's inputs and choices, receipts and the result. Replays the app records also carry the recipe (game digest, seed, every agent) and each decision's `selection` (`top` or `weighted_draw`), so the app can play them again. A replay a runtime writes can be read and imported into the app; to replay or resimulate that match in the app, record it there with the same game, seed and seats. |
 | `jac-game-adapter/1` | A line protocol so a tournament can play your own game: the app sends `hello`, `start` and `act`; your game sends `game` (with optional `exclusive` options and `team_features` for team games), `observe` and `end` (with a `log` whose `fizzled` entries carry their tick's `t`). See `docs/adapter_example_coin_duel.py`. |
 
 The fixtures in `tests/fixtures/` are the reference: every runtime replays all five with 0 failures.

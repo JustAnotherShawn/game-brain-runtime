@@ -162,7 +162,7 @@ namespace Personality
 {
 JACGAMEBRAIN_API const StringList& TraitNames();
 JACGAMEBRAIN_API const StringList& PresetIds();
-Value Preset(const std::string& Id);                         // a fresh, editable profile
+JACGAMEBRAIN_API Value Preset(const std::string& Id);        // a fresh, editable profile
 JACGAMEBRAIN_API StringList Problems(const Value& Profile, const std::set<std::string>* OptionIds);
 JACGAMEBRAIN_API std::map<std::string, double> TraitsOf(const Value& Profile);
 JACGAMEBRAIN_API Style Apply(const Style& Base, const Value& Profile, bool DifficultyMemory);
