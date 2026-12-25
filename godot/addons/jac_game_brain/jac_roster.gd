@@ -453,6 +453,9 @@ func restore_problem(d) -> String:
 		var why := _slot_problem(d["slots"][sid])
 		if why != "":
 			return "slot %s: %s" % [sid, why]
+		var cur = d["slots"][sid]["brain"].get("current")
+		if cur != null and not (cur in (slots[sid]["brain"] as JacBrain).ids):
+			return "slot %s: the saved current option %s is not an option of this slot's model" % [sid, cur]
 	return ""
 
 static func _num(v) -> bool:
@@ -474,8 +477,8 @@ static func _slot_problem(s) -> String:
 	for k in ["last_switch", "next_think"]:
 		if b.has(k) and not _num(b[k]):
 			return "the brain's %s is not a number" % k
-	if b.has("rng") and not (_num(b["rng"]) and _whole(b["rng"])):
-		return "the brain's rng is not a whole number"
+	if b.has("rng") and not (_num(b["rng"]) and _whole(b["rng"]) and float(b["rng"]) >= 0.0):
+		return "the brain's rng is not a whole number, 0 or more"
 	if b.has("story"):
 		if not (b["story"] is Array):
 			return "the brain's story is not a list"

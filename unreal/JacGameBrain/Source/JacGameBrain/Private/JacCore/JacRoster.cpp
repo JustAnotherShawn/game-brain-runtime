@@ -667,9 +667,9 @@ std::string SlotProblem(const Value& S)
 			return std::string("the brain's ") + K + " is not a number";
 		}
 	}
-	if (!B["rng"].IsNull() && !IsWholeNumber(B["rng"]))
+	if (!B["rng"].IsNull() && !(IsWholeNumber(B["rng"]) && B["rng"].Num() >= 0.0))
 	{
-		return "the brain's rng is not a whole number";
+		return "the brain's rng is not a whole number, 0 or more";
 	}
 	if (!B["story"].IsNull())
 	{
@@ -767,6 +767,12 @@ std::string Team::RestoreProblem(const Value& D) const
 		if (!Why.empty())
 		{
 			return "slot " + Sid + ": " + Why;
+		}
+		const Value& Cur = D["slots"][Sid]["brain"]["current"];
+		auto It = Slots.find(Sid);
+		if (Cur.IsString() && It != Slots.end() && It->second.B && !Contains(It->second.B->Ids, Cur.Str()))
+		{
+			return "slot " + Sid + ": the saved current option " + Cur.Str() + " is not an option of this slot's model";
 		}
 	}
 	return std::string();

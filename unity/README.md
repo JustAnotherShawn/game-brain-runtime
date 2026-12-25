@@ -61,7 +61,7 @@ and press Play.
 - Tick **You drive seat 0** to play against the bots; your choice stays until you change it.
 - The **Receipts** panel shows every decision a bot made and why.
 - **Self-play 20 bot matches** writes `selfplay/<game>-selfplay.jsonl` (training log) and
-  `selfplay/<game>-s<seed>.replay.json` (replay) under `Application.persistentDataPath/JacGameBrain/`.
+  `selfplay/<game>-s<seed>.replay.json` (replay) under `Application.persistentDataPath/JacGameBrain/`. Replays this runtime writes open in Just Another Classifier for reading and notes (`replay.import`). To compare or replay that match in the app, play it there with the same game, seed and seats.
 - Every match you watch or play is also appended to `arena-matches.jsonl` in the same folder.
 
 The starters and their sample models are in the sample's `Resources/JacGameBrain/` folder.

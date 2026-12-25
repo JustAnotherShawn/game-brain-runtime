@@ -146,6 +146,8 @@ local line = JacGameBrain.trainingJson(record)     -- one trainer-format line fo
 local replay = JacGameBrain.replayJson(record)     -- jac-game-replay/1
 ```
 
+Replays this runtime writes open in Just Another Classifier for reading and notes (`replay.import`). To compare or replay that match in the app, play it there with the same game, seed and seats.
+
 To run a match tick by tick (one game tick per server step), use `JacGameBrain.Runner.new(spec, seed, seats, opts)`, call `runner:step()` until it returns true, then `runner:record()`. Seats and sides count from 0 in records and logs, as in every other runtime (`"0:0"` is side 0, agent 0).
 
 The training line holds every team with its rows, an actor per row when a team has several agents, a unique match id and a pair tag. The default match id is `<game>-s<seed>-<hash>`, where the hash covers a portable label of every agent (`JacGameBrain.Sim.label`: difficulty, seed, fallback, the personality's traits, leans and timing, and a signature of the model's weights), so a revised personality or model gets a new id. A team whose agents all play one fixed option reports `"fixed"`; a team of different fixed options reports `"fixed_team"` (sorted); both are marked `"learn": false`. Pass `matchId` or `pair` in the options to set your own. Collect lines into a text file, one per line, and open it in the Games screen.

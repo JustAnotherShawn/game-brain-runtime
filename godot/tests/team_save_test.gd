@@ -50,6 +50,8 @@ func _init() -> void:
 		"zero budget": func(x): x["budget"] = 0,
 		"half budget": func(x): x["budget"] = 0.5,
 		"text t": func(x): x["t"] = "late",
+		"negative rng": func(x): x["slots"][sid]["brain"]["rng"] = -5,
+		"current not in model": func(x): x["slots"][sid]["brain"]["current"] = "teleport",
 	}
 	for name in bads:
 		var team4 := JacRoster.new(d["roster"], d["models"], d["profiles"])

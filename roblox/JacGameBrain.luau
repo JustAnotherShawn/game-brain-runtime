@@ -2069,8 +2069,8 @@ local function slotProblem(s: any): string?
 			return string.format("the brain's %s is not a number", k)
 		end
 	end
-	if not isNull(b.rng) and not isInt(b.rng) then
-		return "the brain's rng is not a whole number"
+	if not isNull(b.rng) and not (isInt(b.rng) and b.rng >= 0) then
+		return "the brain's rng is not a whole number, 0 or more"
 	end
 	if not isNull(b.story) then
 		if type(b.story) ~= "table" then
@@ -2149,6 +2149,10 @@ function Team.restoreProblem(self, d: any): string?
 		local why = slotProblem(d.slots[sid])
 		if why then
 			return string.format("slot %s: %s", sid, why)
+		end
+		local cur = d.slots[sid].brain.current
+		if type(cur) == "string" and not table.find(self.slots[sid].brain.ids, cur) then
+			return string.format("slot %s: the saved current option %s is not an option of this slot's model", sid, cur)
 		end
 	end
 	return nil

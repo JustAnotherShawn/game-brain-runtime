@@ -17,8 +17,18 @@ using UnityEngine;
 
 namespace NeuraFrame.JacGameBrain.Unity
 {
+    // the statics are reset at the start of every play session (below), so the static-cleanup analyzer's attribute is
+    // not needed
+#pragma warning disable UAL0010, UAL0013
     public static class JacCommandLine
     {
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetForPlaySession()
+        {
+            Headless = false;
+            args = null;
+        }
+
         /// <summary>True when the player was started in one of the headless modes (scenes should stay idle).</summary>
         public static bool Headless { get; private set; }
 

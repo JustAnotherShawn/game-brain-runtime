@@ -480,6 +480,8 @@ namespace NeuraFrame.JacGameBrain.Tests
                 { "text budget", (x, s) => x["budget"] = "4" },
                 { "zero budget", (x, s) => x["budget"] = 0L },
                 { "half budget", (x, s) => x["budget"] = 0.5 },
+                { "negative rng", (x, s) => s.GetObject("brain")["rng"] = -5L },
+                { "current not in model", (x, s) => s.GetObject("brain")["current"] = "teleport" },
             };
             foreach (var kv in cases)
             {

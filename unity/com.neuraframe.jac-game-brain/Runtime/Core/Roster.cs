@@ -425,6 +425,8 @@ namespace NeuraFrame.JacGameBrain
             {
                 string why = SlotProblem(ss.Get(sid, null));
                 if (why != null) return "slot " + sid + ": " + why;
+                string cur = ((JsonObject)((JsonObject)ss.Get(sid, null)).Get("brain", null)).GetString("current");
+                if (cur != null && !slots[sid].Brain.Ids.Contains(cur)) return "slot " + sid + ": the saved current option " + cur + " is not an option of this slot's model";
             }
             return null;
         }
@@ -450,7 +452,7 @@ namespace NeuraFrame.JacGameBrain
                 if (v != null && !Finite(v)) return "the brain's " + k + " is not a number";
             }
             object rng = b.Get("rng", null);
-            if (rng != null && !Whole(rng)) return "the brain's rng is not a whole number";
+            if (rng != null && !(Whole(rng) && Json.ToDouble(rng) >= 0)) return "the brain's rng is not a whole number, 0 or more";
             object story = b.Get("story", null);
             if (story != null)
             {

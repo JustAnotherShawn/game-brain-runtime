@@ -1039,9 +1039,27 @@ bool CheckReplay(const Value& Replay, const Starter& Game, std::shared_ptr<const
 	O.Record = Replay.Has("ticks");
 	O.LogEvery = 0;
 	Value Again = Play(Game, static_cast<long long>(Replay["seed"].Num()), Seats, O);
+	// WriteReplay names each recorded agent (its "agent" field) for the app; a fresh play has no such field, so the
+	// agents are compared without it
+	auto WithoutIdentity = [](const Value& Agents)
+	{
+		Value Out = Agents;
+		if (Out.IsArray())
+		{
+			for (Value& A : Out.Elements())
+			{
+				if (A.IsObject())
+				{
+					A.Erase("agent");
+				}
+			}
+		}
+		return Out;
+	};
 	for (const char* K : {"ticks_played", "result", "agents", "log", "ticks", "decisions"})
 	{
-		if (Replay.Has(K) && !JsonEquals(Again[K], Replay[K]))
+		const bool Same = std::string(K) == "agents" ? JsonEquals(WithoutIdentity(Again[K]), WithoutIdentity(Replay[K])) : JsonEquals(Again[K], Replay[K]);
+		if (Replay.Has(K) && !Same)
 		{
 			return Fail(std::string("the replay differs at ") + K);
 		}
