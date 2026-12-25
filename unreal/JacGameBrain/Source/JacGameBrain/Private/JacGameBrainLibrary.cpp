@@ -137,7 +137,25 @@ static UJacBrain* MakeBrain(UJacModel* Model, const jacgb::BrainConfig& Cfg, FSt
 UJacBrain* UJacGameBrainLibrary::CreateBrain(UJacModel* Model, const FString& Difficulty, int64 Seed, const FString& Personality,
 	const FString& MemoryJson, const FString& Fallback, bool bTrace, FString& Error)
 {
+	return CreateBrainWithTags(Model, Difficulty, Seed, Personality, FString(), MemoryJson, Fallback, bTrace, Error);
+}
+
+UJacBrain* UJacGameBrainLibrary::CreateBrainWithTags(UJacModel* Model, const FString& Difficulty, int64 Seed, const FString& Personality,
+	const FString& TagsJson, const FString& MemoryJson, const FString& Fallback, bool bTrace, FString& Error)
+{
 	jacgb::BrainConfig Cfg;
+	if (!TagsJson.IsEmpty())
+	{
+		if (!Parse(TagsJson, Cfg.Tags, Error))
+		{
+			return nullptr;
+		}
+		if (!Cfg.Tags.IsNull() && !Cfg.Tags.IsObject())
+		{
+			Error = TEXT("TagsJson must be an object of option tags");
+			return nullptr;
+		}
+	}
 	Cfg.Difficulty = Difficulty.IsEmpty() ? std::string("normal") : ToStd(Difficulty.ToLower());
 	Cfg.Seed = Seed;
 	try

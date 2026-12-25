@@ -121,7 +121,11 @@ if (Receipt.bValid)
 const FString Plan = Brain->GetCurrentOption();
 ```
 
-`UJacBrain`, `UJacStarterMatch`, `UJacTeam` and `UJacMatchLog` are ordinary UObjects: hold them in a `UPROPERTY` so they stay alive. The engine-free core (`Public/JacCore/JacCore.h`, namespace `jacgb`) is also available to C++ code that wants plain types.
+`UJacBrain`, `UJacStarterMatch`, `UJacTeam` and `UJacMatchLog` are ordinary UObjects: hold them in a `UPROPERTY` so they stay alive. The engine-free core (`Public/JacCore/JacCore.h`, namespace `jacgb`) is exported from the plugin module, so another module that lists `JacGameBrain` in its dependencies can use its plain types directly.
+
+**Option tags.** A model that has no tags of its own (the Games screen's plain model file) can be given them when the brain is made, so personalities can lean on its options: `CreateBrainWithTags(Model, Difficulty, Seed, Personality, TEXT("{\"push\": {\"aggression\": 0.8, \"risk\": 0.9}}"), ...)`. `CreateBrain` uses the model's own tags.
+
+**Option labels in logs.** `MatchLog->SetOptionLabel(TEXT("push"), TEXT("Push"))` records an option's readable name in the log, so a model trained on it says "opens with Push" rather than "opens with push".
 
 ## Starters, self-play, training logs and replays
 

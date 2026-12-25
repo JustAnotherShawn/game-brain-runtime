@@ -8,10 +8,15 @@
 #include <string>
 #include <vector>
 
+// Exported from the plugin module so other modules can use the core; empty in a build outside Unreal Engine.
+#ifndef JACGAMEBRAIN_API
+#define JACGAMEBRAIN_API
+#endif
+
 namespace jacgb
 {
 
-class Value
+class JACGAMEBRAIN_API Value
 {
 public:
 	enum class Kind : uint8_t { Null, Bool, Number, String, Array, Object };
@@ -95,20 +100,20 @@ struct JsonError : std::runtime_error
 };
 
 // Parses one JSON document (throws JsonError with a position on bad input).
-Value ParseJson(const std::string& Text);
+JACGAMEBRAIN_API Value ParseJson(const std::string& Text);
 // Reads and parses a UTF-8 file (an optional byte order mark is skipped).
-Value ParseJsonFile(const std::string& Path);
-bool ReadTextFile(const std::string& Path, std::string& Out);
-bool WriteTextFile(const std::string& Path, const std::string& Text, bool Append = false);
+JACGAMEBRAIN_API Value ParseJsonFile(const std::string& Path);
+JACGAMEBRAIN_API bool ReadTextFile(const std::string& Path, std::string& Out);
+JACGAMEBRAIN_API bool WriteTextFile(const std::string& Path, const std::string& Text, bool Append = false);
 // The engine layer installs its own file access (UTF-8 paths on every platform); plain C++ streams otherwise.
 using FileReader = bool (*)(const std::string& Path, std::string& Out);
 using FileWriter = bool (*)(const std::string& Path, const std::string& Text, bool Append);
-void SetFileAccess(FileReader Reader, FileWriter Writer);
+JACGAMEBRAIN_API void SetFileAccess(FileReader Reader, FileWriter Writer);
 
 // Number text that parses back to the same double (shortest round trip).
-std::string FormatNumber(double V, bool IntLiteral = false);
+JACGAMEBRAIN_API std::string FormatNumber(double V, bool IntLiteral = false);
 
 // Deep equality with Python's rules (1 == 1.0, objects by key set).
-bool JsonEquals(const Value& A, const Value& B);
+JACGAMEBRAIN_API bool JsonEquals(const Value& A, const Value& B);
 
 } // namespace jacgb

@@ -442,6 +442,77 @@ func restore_problem(d) -> String:
 				extra.append(s)
 		return "the save has different slots (missing: %s; not in this roster: %s)" % [
 			", ".join(missing) if not missing.is_empty() else "none", ", ".join(extra) if not extra.is_empty() else "none"]
-	if binding != null and d.get("binding") != binding:
+	if binding != null and not _same(d.get("binding"), binding):
 		return "the save was made with other versions of this team's models, personalities or memories"
+	# every field a restore reads is checked first, so a bad save is refused whole and changes nothing
+	if d.has("t") and not _num(d["t"]):
+		return "the save's time is not a number"
+	if d.get("budget") != null and (not _num(d["budget"]) or not _whole(d["budget"]) or float(d["budget"]) < 1.0):
+		return "the save's budget must be a whole number, 1 or more"
+	for sid in saved:
+		var why := _slot_problem(d["slots"][sid])
+		if why != "":
+			return "slot %s: %s" % [sid, why]
 	return ""
+
+static func _num(v) -> bool:
+	return (v is int or v is float) and is_finite(float(v))
+
+## What is wrong with one slot's saved record, or "".
+static func _slot_problem(s) -> String:
+	if not (s is Dictionary):
+		return "the record is not an object"
+	if s.has("next") and not _num(s["next"]):
+		return "next is not a number"
+	if s.get("due_since") != null and not _num(s["due_since"]):
+		return "due_since is not a number"
+	var b = s.get("brain")
+	if not (b is Dictionary):
+		return "there is no brain state"
+	if b.get("current") != null and not (b["current"] is String):
+		return "the brain's current option is not text"
+	for k in ["last_switch", "next_think"]:
+		if b.has(k) and not _num(b[k]):
+			return "the brain's %s is not a number" % k
+	if b.has("rng") and not (_num(b["rng"]) and _whole(b["rng"])):
+		return "the brain's rng is not a whole number"
+	if b.has("story"):
+		if not (b["story"] is Array):
+			return "the brain's story is not a list"
+		for e in b["story"]:
+			if not (e is Dictionary):
+				return "the brain's story has an entry that is not an object"
+	var m = s.get("memory")
+	if m != null:
+		if not (m is Dictionary):
+			return "memory is not an object"
+		if m.has("matches") and not (_num(m["matches"]) and _whole(m["matches"]) and float(m["matches"]) >= 0.0):
+			return "memory matches is not a whole number"
+		if m.has("traits"):
+			if not (m["traits"] is Dictionary):
+				return "memory traits is not an object"
+			for k in m["traits"]:
+				if not _num(m["traits"][k]):
+					return "memory trait %s is not a number" % k
+	return ""
+
+## Equal as JSON values: whole numbers and decimals with the same value match (a save read back from JSON turns 1
+## into 1.0), objects by key and arrays by position.
+static func _same(a, b) -> bool:
+	if (a is int or a is float) and (b is int or b is float):
+		return float(a) == float(b)
+	if a is Dictionary and b is Dictionary:
+		if a.size() != b.size():
+			return false
+		for k in a:
+			if not b.has(k) or not _same(a[k], b[k]):
+				return false
+		return true
+	if a is Array and b is Array:
+		if a.size() != b.size():
+			return false
+		for i in a.size():
+			if not _same(a[i], b[i]):
+				return false
+		return true
+	return typeof(a) == typeof(b) and a == b

@@ -634,6 +634,87 @@ Value Team::State() const
 	return O;
 }
 
+namespace
+{
+// What is wrong with one slot's saved record, or "".
+std::string SlotProblem(const Value& S)
+{
+	if (!S.IsObject())
+	{
+		return "the record is not an object";
+	}
+	if (S.Has("next") && !S["next"].IsFinite())
+	{
+		return "next is not a number";
+	}
+	if (!S["due_since"].IsNull() && !S["due_since"].IsFinite())
+	{
+		return "due_since is not a number";
+	}
+	const Value& B = S["brain"];
+	if (!B.IsObject())
+	{
+		return "there is no brain state";
+	}
+	if (!B["current"].IsNull() && !B["current"].IsString())
+	{
+		return "the brain's current option is not text";
+	}
+	for (const char* K : {"last_switch", "next_think"})
+	{
+		if (!B[K].IsNull() && !B[K].IsFinite())
+		{
+			return std::string("the brain's ") + K + " is not a number";
+		}
+	}
+	if (!B["rng"].IsNull() && !IsWholeNumber(B["rng"]))
+	{
+		return "the brain's rng is not a whole number";
+	}
+	if (!B["story"].IsNull())
+	{
+		if (!B["story"].IsArray())
+		{
+			return "the brain's story is not a list";
+		}
+		for (const Value& E : B["story"].Elements())
+		{
+			if (!E.IsObject())
+			{
+				return "the brain's story has an entry that is not an object";
+			}
+		}
+	}
+	const Value& M = S["memory"];
+	if (!M.IsNull())
+	{
+		if (!M.IsObject())
+		{
+			return "memory is not an object";
+		}
+		if (!M["matches"].IsNull() && !(IsWholeNumber(M["matches"]) && M["matches"].Num() >= 0.0))
+		{
+			return "memory matches is not a whole number";
+		}
+		if (!M["traits"].IsNull())
+		{
+			if (!M["traits"].IsObject())
+			{
+				return "memory traits is not an object";
+			}
+			for (const std::string& K : M["traits"].Keys())
+			{
+				if (!M["traits"][K].IsNull() && !M["traits"][K].IsFinite())
+				{
+					return "memory trait " + K + " is not a number";
+				}
+			}
+		}
+	}
+	return std::string();
+}
+}
+
 std::string Team::RestoreProblem(const Value& D) const
 {
 	if (!D.IsObject() || !(D["format"].IsString() && D["format"].Str() == TeamStateFormat))
@@ -670,6 +751,23 @@ std::string Team::RestoreProblem(const Value& D) const
 	if (!Binding.IsNull() && !JsonEquals(D["binding"], Binding))
 	{
 		return "the save was made with other versions of this team's models, personalities or memories";
+	}
+	// every field a restore reads is checked first, so a bad save is refused whole and changes nothing
+	if (D.Has("t") && !D["t"].IsFinite())
+	{
+		return "the save's time is not a number";
+	}
+	if (!D["budget"].IsNull() && !(IsWholeNumber(D["budget"]) && D["budget"].Num() >= 1.0))
+	{
+		return "the save's budget must be a whole number, 1 or more";
+	}
+	for (const std::string& Sid : D["slots"].Keys())
+	{
+		std::string Why = SlotProblem(D["slots"][Sid]);
+		if (!Why.empty())
+		{
+			return "slot " + Sid + ": " + Why;
+		}
 	}
 	return std::string();
 }

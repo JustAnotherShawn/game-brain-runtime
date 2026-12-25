@@ -257,6 +257,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Game Brain|Logs")
 	void SetMatchTag(const FString& Key, const FString& Value);
 
+	/** The readable name of an option, for example "push" = "Push", so a model trained on this log names it. */
+	UFUNCTION(BlueprintCallable, Category = "Game Brain|Logs")
+	void SetOptionLabel(const FString& Option, const FString& Label);
+
 	/** Marks a team that played one option all match long (a ladder match). */
 	UFUNCTION(BlueprintCallable, Category = "Game Brain|Logs")
 	void SetFixed(const FString& Team, const FString& Option);

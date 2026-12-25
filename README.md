@@ -19,9 +19,12 @@ Version 2.0 (with Just Another Classifier 0.1.11) adds personalities, difficulty
 | `unity/com.neuraframe.jac-game-brain/` | Unity 6 package (plain C# core plus components, a Starter Arena sample and a tournament adapter). See `unity/README.md`. |
 | `unreal/JacGameBrain/` | Unreal Engine 5 plugin (C++ core with Blueprint nodes, a brain component, an example actor and a tournament adapter). See `unreal/README.md`. |
 | `starters/` | The seven starter games (strategy, racing, RPG, sports, survival, trading, cards), their sample models and a package per starter: personalities, a tournament with its expected results, a recorded replay and a practice log. |
+| `docs/tutorials/` | Step-by-step tutorials for Godot, Roblox, Unity and Unreal Engine: from a blank project to a bot that explains its decisions, then training your own model and playing your own game in tournaments. Each engine's finished example is in its `examples` folder. |
 | `docs/FORMAT.md` | The model, match log and 2.0 formats. |
 | `docs/adapter_example_coin_duel.py` | A complete tournament adapter for a tiny game. |
 | `tests/fixtures/` | The reference fixtures. Every runtime replays all five with 0 failures; each runtime's `tests` folder shows how to run them. |
+
+New here? Start with the [tutorials](docs/tutorials/README.md). They use the free sample models, so you need no app or account to finish them.
 
 ## Use a model
 
@@ -35,11 +38,12 @@ var change = brain.think(features, match_time)
 if change: plan = change.option   # change.text says why
 ```
 
-Roblox (a server Script):
+Roblox (a server Script; keep the module and your models in ServerStorage, which clients never receive):
 
 ```lua
-local JacGameBrain = require(game:GetService("ReplicatedStorage").JacGameBrain)
-local brain = JacGameBrain.Brain.new(require(game:GetService("ServerStorage").GameBrainModel), "hard", matchId)
+local ServerStorage = game:GetService("ServerStorage")
+local JacGameBrain = require(ServerStorage.JacGameBrain)
+local brain = JacGameBrain.Brain.new(require(ServerStorage.GameBrainModel), "hard", matchId)
 local plan = brain:open(features, 0).option
 local change = brain:think(features, matchTime)
 if change then plan = change.option end

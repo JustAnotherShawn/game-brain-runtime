@@ -56,19 +56,19 @@ struct Error : std::runtime_error
 
 using StringList = std::vector<std::string>;
 
-std::string JoinStrings(const StringList& Items, const std::string& Sep);
-bool Contains(const StringList& Items, const std::string& Item);
+JACGAMEBRAIN_API std::string JoinStrings(const StringList& Items, const std::string& Sep);
+JACGAMEBRAIN_API bool Contains(const StringList& Items, const std::string& Item);
 // Python's str() and repr() of a JSON value, for messages worded exactly as the reference words them.
-std::string PyStr(const Value& V);
-std::string PyRepr(const Value& V);
+JACGAMEBRAIN_API std::string PyStr(const Value& V);
+JACGAMEBRAIN_API std::string PyRepr(const Value& V);
 
 // -- generator ------------------------------------------------------------------------------------------------
 
-uint64_t SeedState(long long Seed);
+JACGAMEBRAIN_API uint64_t SeedState(long long Seed);
 // A slot's own seed from a roster seed and its id: a polynomial hash over the UTF-8 bytes of "<seed>:<slot>".
-long long SlotSeed(long long RosterSeed, const std::string& Slot);
+JACGAMEBRAIN_API long long SlotSeed(long long RosterSeed, const std::string& Slot);
 
-class Rng
+class JACGAMEBRAIN_API Rng
 {
 public:
 	explicit Rng(long long Seed = 1) : S(SeedState(Seed)) {}
@@ -81,7 +81,7 @@ public:
 // -- memory -----------------------------------------------------------------------------------------------------
 
 // What the player did in recent matches: a rolling average per trait (0..1).
-struct Memory
+struct JACGAMEBRAIN_API Memory
 {
 	long long Matches = 0;
 	std::map<std::string, double> Traits;
@@ -95,7 +95,7 @@ struct Memory
 
 // -- models -----------------------------------------------------------------------------------------------------
 
-struct Model
+struct JACGAMEBRAIN_API Model
 {
 	Value Raw;                                       // the jac-game-brain/1 object
 	Value Envelope;                                  // the jac-game-brain/2 envelope it came in, or null
@@ -123,7 +123,7 @@ struct Model
 
 // -- styles and personalities ------------------------------------------------------------------------------------
 
-struct Style
+struct JACGAMEBRAIN_API Style
 {
 	double RethinkEvery = 40.0;
 	double Commit = 150.0;
@@ -142,7 +142,7 @@ struct Style
 };
 
 // Per option, a personality's lean and where it comes from ({"aggression": x, "risk": y, "prefer": z, ...}).
-struct Parts
+struct JACGAMEBRAIN_API Parts
 {
 	std::vector<std::pair<std::string, double>> Items;  // insertion order, like a Python dict
 	void Set(const std::string& Key, double V);
@@ -152,7 +152,7 @@ struct Parts
 	Value ToJson() const;
 };
 
-struct Adjust
+struct JACGAMEBRAIN_API Adjust
 {
 	double Total = 0.0;
 	Parts PartsOf;
@@ -160,20 +160,20 @@ struct Adjust
 
 namespace Personality
 {
-const StringList& TraitNames();
-const StringList& PresetIds();
+JACGAMEBRAIN_API const StringList& TraitNames();
+JACGAMEBRAIN_API const StringList& PresetIds();
 Value Preset(const std::string& Id);                         // a fresh, editable profile
-StringList Problems(const Value& Profile, const std::set<std::string>* OptionIds);
-std::map<std::string, double> TraitsOf(const Value& Profile);
-Style Apply(const Style& Base, const Value& Profile, bool DifficultyMemory);
-std::map<std::string, Adjust> Adjustments(const Value& Profile, const Value& Tags, const StringList& Pool);
+JACGAMEBRAIN_API StringList Problems(const Value& Profile, const std::set<std::string>* OptionIds);
+JACGAMEBRAIN_API std::map<std::string, double> TraitsOf(const Value& Profile);
+JACGAMEBRAIN_API Style Apply(const Style& Base, const Value& Profile, bool DifficultyMemory);
+JACGAMEBRAIN_API std::map<std::string, Adjust> Adjustments(const Value& Profile, const Value& Tags, const StringList& Pool);
 // A profile from JSON text, a preset name, or a jac-game-profile/1 object.
-Value Resolve(const std::string& TextOrPreset);
+JACGAMEBRAIN_API Value Resolve(const std::string& TextOrPreset);
 } // namespace Personality
 
 // -- brains -----------------------------------------------------------------------------------------------------
 
-struct BrainConfig
+struct JACGAMEBRAIN_API BrainConfig
 {
 	std::string Difficulty = "normal";   // easy, normal or hard (with a profile, this is the difficulty)
 	Value StyleTable;                    // a legacy style table instead of Difficulty (no profile), or null
@@ -187,7 +187,7 @@ struct BrainConfig
 	bool Trace = false;                  // keep every receipt (the story keeps the last 64)
 };
 
-class Brain
+class JACGAMEBRAIN_API Brain
 {
 public:
 	Brain(std::shared_ptr<const Model> InModel, const BrainConfig& Config);
@@ -254,11 +254,11 @@ private:
 
 // -- rosters and the General ------------------------------------------------------------------------------------
 
-StringList CheckRoster(const Value& Roster);
-long long Units(double V);
-std::string RequestProblem(const Value& Rq);
+JACGAMEBRAIN_API StringList CheckRoster(const Value& Roster);
+JACGAMEBRAIN_API long long Units(double V);
+JACGAMEBRAIN_API std::string RequestProblem(const Value& Rq);
 
-struct TeamInputs
+struct JACGAMEBRAIN_API TeamInputs
 {
 	std::map<std::string, std::shared_ptr<const Model>> Models;
 	std::map<std::string, Value> Profiles;
@@ -267,11 +267,16 @@ struct TeamInputs
 	std::map<std::string, Value> Counters;
 };
 
-class Team
+class JACGAMEBRAIN_API Team
 {
 public:
 	// Budget: null uses the roster's budget.
 	Team(const Value& Roster, const TeamInputs& Inputs, const Value& Budget = Value());
+	// A team owns its brains: it can be moved but not copied (stated here because an exported class needs it).
+	Team(const Team&) = delete;
+	Team& operator=(const Team&) = delete;
+	Team(Team&&) = default;
+	Team& operator=(Team&&) = default;
 
 	// obs: {slot: {"features": ..., "allowed": [...], "can_switch": bool}}; requests: [{slot, resource, amount, priority}].
 	Value Step(double Now, const Value& Obs, const Value& Requests);
@@ -310,9 +315,9 @@ private:
 
 // -- starter games ----------------------------------------------------------------------------------------------
 
-StringList CheckStarter(const Value& Spec);
+JACGAMEBRAIN_API StringList CheckStarter(const Value& Spec);
 
-struct Starter
+struct JACGAMEBRAIN_API Starter
 {
 	Value Spec;
 	std::string Id;
@@ -333,7 +338,7 @@ struct Starter
 using Seat = std::pair<int, int>;  // (side, agent)
 using Choices = std::map<Seat, std::string>;
 
-class StarterMatch
+class JACGAMEBRAIN_API StarterMatch
 {
 public:
 	StarterMatch(std::shared_ptr<const Starter> InGame, long long Seed);
@@ -379,15 +384,15 @@ private:
 };
 
 // Built-in starters (the seven sample specifications and their sample models, compiled into the plugin).
-const StringList& BuiltinStarterIds();
-bool BuiltinStarterText(const std::string& Id, std::string& Out);
-bool BuiltinModelText(const std::string& Id, std::string& Out);
+JACGAMEBRAIN_API const StringList& BuiltinStarterIds();
+JACGAMEBRAIN_API bool BuiltinStarterText(const std::string& Id, std::string& Out);
+JACGAMEBRAIN_API bool BuiltinModelText(const std::string& Id, std::string& Out);
 // The built-in starter by id, or a specification read from a file path or JSON text.
-std::shared_ptr<const Starter> ResolveStarter(const std::string& IdPathOrJson);
+JACGAMEBRAIN_API std::shared_ptr<const Starter> ResolveStarter(const std::string& IdPathOrJson);
 
 // -- the match runner -------------------------------------------------------------------------------------------
 
-struct Agent
+struct JACGAMEBRAIN_API Agent
 {
 	std::string Kind = "random";  // brain, fixed, random or explorer
 	std::shared_ptr<const Model> M;
@@ -407,7 +412,7 @@ struct Agent
 	static Agent FromJson(const Value& A, std::shared_ptr<const Model> DefaultModel, const Value& DefaultTags);
 };
 
-struct PlayOptions
+struct JACGAMEBRAIN_API PlayOptions
 {
 	bool Record = false;
 	int LogEvery = 0;
@@ -416,15 +421,15 @@ struct PlayOptions
 	std::string Pair;
 };
 
-std::string TeamName(int I);
-std::string DefaultMatchId(const std::string& GameId, long long Seed, const std::vector<std::vector<Agent>>& Seats);
+JACGAMEBRAIN_API std::string TeamName(int I);
+JACGAMEBRAIN_API std::string DefaultMatchId(const std::string& GameId, long long Seed, const std::vector<std::vector<Agent>>& Seats);
 // Plays one match; returns the jac-game-replay/1 record (with training when LogEvery > 0).
-Value Play(const Starter& Game, long long Seed, const std::vector<std::vector<Agent>>& Seats, const PlayOptions& Options);
+JACGAMEBRAIN_API Value Play(const Starter& Game, long long Seed, const std::vector<std::vector<Agent>>& Seats, const PlayOptions& Options);
 
 // -- logs and replays -------------------------------------------------------------------------------------------
 
 // Trainer-format match records for a game that runs its own loop (one JSON line per match).
-class MatchLog
+class JACGAMEBRAIN_API MatchLog
 {
 public:
 	MatchLog(std::string MatchId, const StringList& Teams);
@@ -448,15 +453,15 @@ public:
 };
 
 // Appends the training record of a played match (record["training"]) as one line of a JSONL file.
-bool AppendTrainingRecord(const std::string& Path, const Value& Record, std::string* Why = nullptr);
+JACGAMEBRAIN_API bool AppendTrainingRecord(const std::string& Path, const Value& Record, std::string* Why = nullptr);
 // Writes a jac-game-replay/1 file; seats (optional) are added as descriptions so the replay can be checked again.
-bool WriteReplay(const std::string& Path, const Value& Record, const std::vector<std::vector<Agent>>* Seats, std::string* Why = nullptr);
+JACGAMEBRAIN_API bool WriteReplay(const std::string& Path, const Value& Record, const std::vector<std::vector<Agent>>* Seats, std::string* Why = nullptr);
 // Plays the replay's match again from its seed and seats and compares the result, ticks and decisions.
-bool CheckReplay(const Value& Replay, const Starter& Game, std::shared_ptr<const Model> M, const Value& Tags, std::string* Why = nullptr);
+JACGAMEBRAIN_API bool CheckReplay(const Value& Replay, const Starter& Game, std::shared_ptr<const Model> M, const Value& Tags, std::string* Why = nullptr);
 
 // -- parity runner and tournament adapter ---------------------------------------------------------------------
 
-struct ParityResult
+struct JACGAMEBRAIN_API ParityResult
 {
 	std::string Fixture;
 	long long Checked = 0;
@@ -466,7 +471,7 @@ struct ParityResult
 };
 
 // Replays parity.json, profiles.json, rosters.json, starters.json and sims.json from a fixtures folder.
-std::vector<ParityResult> RunParity(const std::string& FixturesDir, const std::function<void(const std::string&)>& Progress = nullptr);
+JACGAMEBRAIN_API std::vector<ParityResult> RunParity(const std::string& FixturesDir, const std::function<void(const std::string&)>& Progress = nullptr);
 
 // Speaks jac-game-adapter/1 for one match of a starter over line callbacks (stdin and stdout in a game build).
 // Returns 0 when the match ended normally.

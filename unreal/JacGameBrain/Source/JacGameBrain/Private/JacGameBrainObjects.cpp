@@ -469,6 +469,14 @@ void UJacMatchLog::SetMatchTag(const FString& Key, const FString& Value)
 	}
 }
 
+void UJacMatchLog::SetOptionLabel(const FString& Option, const FString& Label)
+{
+	if (Core && !Option.IsEmpty() && !Label.IsEmpty())
+	{
+		Core->Labels.Set(ToStd(Option), jacgb::Value(ToStd(Label)));
+	}
+}
+
 void UJacMatchLog::SetFixed(const FString& Team, const FString& Option)
 {
 	if (Core)

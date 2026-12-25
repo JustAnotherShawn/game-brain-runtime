@@ -1,6 +1,6 @@
-# JAC Game Brain 2.0 for Roblox
+# Game Brain 2.0 for Roblox
 
-The Roblox runtime of JAC Game Brain, the game AI layer from Just Another Classifier. It is one ModuleScript, `JacGameBrain.luau`, written in Luau. Your game keeps doing the work (moving, building, racing). The brain only chooses which **option** to play, such as a plan, a stance or a racing line, and writes a receipt for every choice:
+The Roblox runtime of Game Brain, the game AI layer from Just Another Classifier. It is one ModuleScript, `JacGameBrain.luau`, written in Luau. Your game keeps doing the work (moving, building, racing). The brain only chooses which **option** to play, such as a plan, a stance or a racing line, and writes a receipt for every choice:
 
 > changes to Push (rates it 62% against 54% for Cruise)
 

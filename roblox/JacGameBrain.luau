@@ -1,5 +1,5 @@
 --!nonstrict
--- JAC Game Brain 2.0 for Roblox (Luau): a small decision layer for game AI.
+-- Game Brain 2.0 for Roblox (Luau), from Just Another Classifier: a small decision layer for game AI.
 --
 -- Your AI keeps doing the work (moving, building, fighting). The brain only chooses which option to play
 -- (a plan, a strategy, a stance) from a model trained on your own matches, and keeps a receipt for every
@@ -2046,6 +2046,64 @@ function Team.state(self)
 	return { format = Roster.STATE_FORMAT, t = self.t, budget = self.budget, binding = self.binding, slots = slots }
 end
 
+-- What is wrong with one slot's saved team record, or nil.
+local function slotProblem(s: any): string?
+	if type(s) ~= "table" then
+		return "the record is not an object"
+	end
+	if s.next ~= nil and not finite(s.next) then
+		return "next is not a number"
+	end
+	if not isNull(s.due_since) and not finite(s.due_since) then
+		return "due_since is not a number"
+	end
+	local b = s.brain
+	if type(b) ~= "table" then
+		return "there is no brain state"
+	end
+	if not isNull(b.current) and type(b.current) ~= "string" then
+		return "the brain's current option is not text"
+	end
+	for _, k in { "last_switch", "next_think" } do
+		if not isNull(b[k]) and not finite(b[k]) then
+			return string.format("the brain's %s is not a number", k)
+		end
+	end
+	if not isNull(b.rng) and not isInt(b.rng) then
+		return "the brain's rng is not a whole number"
+	end
+	if not isNull(b.story) then
+		if type(b.story) ~= "table" then
+			return "the brain's story is not a list"
+		end
+		for _, e in b.story do
+			if type(e) ~= "table" then
+				return "the brain's story has an entry that is not an object"
+			end
+		end
+	end
+	local m = s.memory
+	if not isNull(m) then
+		if type(m) ~= "table" then
+			return "memory is not an object"
+		end
+		if not isNull(m.matches) and not (isInt(m.matches) and m.matches >= 0) then
+			return "memory matches is not a whole number"
+		end
+		if not isNull(m.traits) then
+			if type(m.traits) ~= "table" then
+				return "memory traits is not an object"
+			end
+			for k, v in m.traits do
+				if v ~= NULL and not finite(v) then
+					return string.format("memory trait %s is not a number", tostring(k))
+				end
+			end
+		end
+	end
+	return nil
+end
+
 function Team.restoreProblem(self, d: any): string?
 	if type(d) ~= "table" or d.format ~= Roster.STATE_FORMAT then
 		return "not a " .. Roster.STATE_FORMAT .. " save"
@@ -2079,6 +2137,19 @@ function Team.restoreProblem(self, d: any): string?
 	end
 	if self.binding ~= nil and not deepEqual(d.binding, self.binding) then
 		return "the save was made with other versions of this team's models, personalities or memories"
+	end
+	-- every field a restore reads is checked first, so a bad save is refused whole and changes nothing
+	if not isNull(d.t) and not finite(d.t) then
+		return "the save's time is not a number"
+	end
+	if not isNull(d.budget) and not (isInt(d.budget) and d.budget >= 1) then
+		return "the save's budget must be a whole number, 1 or more"
+	end
+	for _, sid in saved do
+		local why = slotProblem(d.slots[sid])
+		if why then
+			return string.format("slot %s: %s", sid, why)
+		end
 	end
 	return nil
 end

@@ -417,6 +417,62 @@ namespace NeuraFrame.JacGameBrain
             }
             if (Binding != null && !JsonEquals(d.Get("binding", null), Binding))
                 return "the save was made with other versions of this team's models, personalities or memories";
+            // every field a restore reads is checked first, so a bad save is refused whole and changes nothing
+            if (d.ContainsKey("t") && !Finite(d.Get("t", null))) return "the save's time is not a number";
+            object bv = d.Get("budget", null);
+            if (bv != null && !(Whole(bv) && Json.ToDouble(bv) >= 1)) return "the save's budget must be a whole number, 1 or more";
+            foreach (var sid in saved)
+            {
+                string why = SlotProblem(ss.Get(sid, null));
+                if (why != null) return "slot " + sid + ": " + why;
+            }
+            return null;
+        }
+
+        static bool Finite(object v) { return IsNum(v) && !double.IsNaN(Json.ToDouble(v)) && !double.IsInfinity(Json.ToDouble(v)); }
+        static bool Whole(object v) { return Finite(v) && Math.Floor(Json.ToDouble(v)) == Json.ToDouble(v); }
+
+        /// <summary>What is wrong with one slot's saved record, or null.</summary>
+        static string SlotProblem(object sv)
+        {
+            var s = sv as JsonObject;
+            if (s == null) return "the record is not an object";
+            if (s.ContainsKey("next") && !Finite(s.Get("next", null))) return "next is not a number";
+            object due = s.Get("due_since", null);
+            if (due != null && !Finite(due)) return "due_since is not a number";
+            var b = s.Get("brain", null) as JsonObject;
+            if (b == null) return "there is no brain state";
+            object cur = b.Get("current", null);
+            if (cur != null && !(cur is string)) return "the brain's current option is not text";
+            foreach (var k in new[] { "last_switch", "next_think" })
+            {
+                object v = b.Get(k, null);
+                if (v != null && !Finite(v)) return "the brain's " + k + " is not a number";
+            }
+            object rng = b.Get("rng", null);
+            if (rng != null && !Whole(rng)) return "the brain's rng is not a whole number";
+            object story = b.Get("story", null);
+            if (story != null)
+            {
+                var lst = story as List<object>;
+                if (lst == null) return "the brain's story is not a list";
+                foreach (var e in lst) if (!(e is JsonObject)) return "the brain's story has an entry that is not an object";
+            }
+            object mv = s.Get("memory", null);
+            if (mv != null)
+            {
+                var m = mv as JsonObject;
+                if (m == null) return "memory is not an object";
+                object n = m.Get("matches", null);
+                if (n != null && !(Whole(n) && Json.ToDouble(n) >= 0)) return "memory matches is not a whole number";
+                object tr = m.Get("traits", null);
+                if (tr != null)
+                {
+                    var to = tr as JsonObject;
+                    if (to == null) return "memory traits is not an object";
+                    foreach (var kv in to) if (kv.Value != null && !Finite(kv.Value)) return "memory trait " + kv.Key + " is not a number";
+                }
+            }
             return null;
         }
 

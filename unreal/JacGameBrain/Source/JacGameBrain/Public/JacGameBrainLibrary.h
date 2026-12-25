@@ -54,6 +54,14 @@ public:
 	static UJacBrain* CreateBrain(UJacModel* Model, const FString& Difficulty, int64 Seed, const FString& Personality, const FString& MemoryJson,
 		const FString& Fallback, bool bTrace, FString& Error);
 
+	/**
+	 * CreateBrain with option tags: TagsJson is {"option": {"aggression": 0.8, "risk": 0.9}, ...}, your reading of
+	 * each option, used by personalities. Empty uses the model's own tags.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Game Brain|Brain", meta = (AdvancedDisplay = "MemoryJson,Fallback,bTrace"))
+	static UJacBrain* CreateBrainWithTags(UJacModel* Model, const FString& Difficulty, int64 Seed, const FString& Personality,
+		const FString& TagsJson, const FString& MemoryJson, const FString& Fallback, bool bTrace, FString& Error);
+
 	/** A brain with a legacy style table (jac-game-brain/1 style keys; no personality). */
 	UFUNCTION(BlueprintCallable, Category = "Game Brain|Brain")
 	static UJacBrain* CreateBrainWithStyle(UJacModel* Model, const FString& StyleJson, int64 Seed, FString& Error);

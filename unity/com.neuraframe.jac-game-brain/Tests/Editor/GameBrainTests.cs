@@ -449,4 +449,50 @@ namespace NeuraFrame.JacGameBrain.Tests
             Assert.AreEqual(2, rec.GetList("sides").Count);
         }
     }
+
+    /// <summary>Team saves: every malformed field is refused before anything changes.</summary>
+    public class TeamSaveTests
+    {
+        static Dictionary<string, JsonObject> D(JsonObject o)
+        {
+            var r = new Dictionary<string, JsonObject>();
+            foreach (var kv in o) r[kv.Key] = (JsonObject)kv.Value;
+            return r;
+        }
+
+        [Test]
+        public void MalformedSavesChangeNothing()
+        {
+            var d = (JsonObject)Json.Parse(File.ReadAllText(Path.Combine(Fixtures.Require(), "rosters.json")));
+            Func<Team> make = () => new Team(d.GetObject("roster"), D(d.GetObject("models")), D(d.GetObject("profiles")));
+            string good = Json.Write(make().State());
+            var cases = new Dictionary<string, Action<JsonObject, JsonObject>>
+            {
+                { "null next", (x, s) => s["next"] = null },
+                { "text due_since", (x, s) => s["due_since"] = "now" },
+                { "text rng", (x, s) => s.GetObject("brain")["rng"] = "x" },
+                { "fractional rng", (x, s) => s.GetObject("brain")["rng"] = 0.5 },
+                { "story entry", (x, s) => s.GetObject("brain")["story"] = new List<object> { 1.0 } },
+                { "memory trait", (x, s) => { var m = new JsonObject(); var t = new JsonObject(); t["rush"] = "a lot"; m["traits"] = t; s["memory"] = m; } },
+                { "text budget", (x, s) => x["budget"] = "4" },
+                { "zero budget", (x, s) => x["budget"] = 0L },
+                { "half budget", (x, s) => x["budget"] = 0.5 },
+            };
+            foreach (var kv in cases)
+            {
+                var team = make();
+                string before = Json.Write(team.State());
+                var bad = (JsonObject)Json.Parse(good);
+                bad["t"] = 2.5;
+                var slots = bad.GetObject("slots");
+                var last = slots.Last().Key;
+                kv.Value(bad, slots.GetObject(last));
+                Assert.IsNotNull(team.RestoreProblem(bad), kv.Key + " is refused");
+                Assert.Throws<ArgumentException>(() => team.Restore(bad), kv.Key + " throws");
+                Assert.AreEqual(before, Json.Write(team.State()), kv.Key + " changed nothing");
+            }
+            var ok = make();
+            Assert.IsNull(ok.RestoreProblem((JsonObject)Json.Parse(good)));
+        }
+    }
 }
