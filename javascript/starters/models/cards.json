@@ -1,0 +1,96 @@
+{
+  "format": "jac-game-brain/2",
+  "model": {
+    "format": "jac-game-brain/1",
+    "kind": "win",
+    "features": [
+      "bias",
+      "bets_before",
+      "chips",
+      "folds_before",
+      "hand",
+      "leader_chips",
+      "pot",
+      "time"
+    ],
+    "options": {
+      "bluff": [
+        -1.58199,
+        -0.53331,
+        3.32411,
+        0.48078,
+        0.7577,
+        -3.03813,
+        0.44338,
+        0.15964
+      ],
+      "commit": [
+        -1.20441,
+        -0.31632,
+        3.93999,
+        0.04595,
+        0.57836,
+        -3.20676,
+        0.66494,
+        0.04102
+      ],
+      "conserve": [
+        -0.70525,
+        -0.26573,
+        3.98887,
+        0.2066,
+        0.58491,
+        -3.12243,
+        0.6904,
+        0.08737
+      ],
+      "fold": [
+        -1.4187,
+        -0.05179,
+        2.73519,
+        0.54971,
+        -0.07544,
+        -2.56306,
+        0.34096,
+        0.07005
+      ]
+    },
+    "pace": 45,
+    "meta": {
+      "matches": 2000,
+      "rows": 48000,
+      "c": 0.5,
+      "holdout": 0.2
+    },
+    "labels": {
+      "bluff": "Bluff",
+      "commit": "Commit",
+      "conserve": "Conserve",
+      "fold": "Fold"
+    }
+  },
+  "provenance": {
+    "game": "cards",
+    "digest": "5dbbc05f987a8d3bef9c6d336b3cf7cdc3e016c76b4d8d40e9560a8c267f7fd7",
+    "matches": 2000,
+    "trainer": "explorer self-play, switch 0.25",
+    "tags": {
+      "bluff": {
+        "aggression": 0.9,
+        "risk": 1.0
+      },
+      "commit": {
+        "aggression": 0.6,
+        "risk": 0.4
+      },
+      "conserve": {
+        "aggression": -0.4,
+        "risk": -0.5
+      },
+      "fold": {
+        "aggression": -1.0,
+        "risk": -1.0
+      }
+    }
+  }
+}

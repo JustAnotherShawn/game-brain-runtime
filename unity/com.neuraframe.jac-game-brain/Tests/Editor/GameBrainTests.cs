@@ -478,10 +478,19 @@ namespace NeuraFrame.JacGameBrain.Tests
                 { "story entry", (x, s) => s.GetObject("brain")["story"] = new List<object> { 1.0 } },
                 { "memory trait", (x, s) => { var m = new JsonObject(); var t = new JsonObject(); t["rush"] = "a lot"; m["traits"] = t; s["memory"] = m; } },
                 { "text budget", (x, s) => x["budget"] = "4" },
-                { "zero budget", (x, s) => x["budget"] = 0L },
+                { "negative budget", (x, s) => x["budget"] = -1L },
+                { "no budget", (x, s) => x.Remove("budget") },
+                { "null budget", (x, s) => x["budget"] = null },
                 { "half budget", (x, s) => x["budget"] = 0.5 },
                 { "negative rng", (x, s) => s.GetObject("brain")["rng"] = -5L },
                 { "current not in model", (x, s) => s.GetObject("brain")["current"] = "teleport" },
+                { "zero rng", (x, s) => s.GetObject("brain")["rng"] = 0L },
+                { "rng too large", (x, s) => s.GetObject("brain")["rng"] = 2147483647L },
+                { "no rng", (x, s) => s.GetObject("brain").Remove("rng") },
+                { "no story", (x, s) => s.GetObject("brain").Remove("story") },
+                { "no next", (x, s) => s.Remove("next") },
+                { "no time", (x, s) => x.Remove("t") },
+                { "memory trait above 1", (x, s) => { var m = new JsonObject(); var t = new JsonObject(); t["rush"] = 1.5; m["traits"] = t; s["memory"] = m; } },
             };
             foreach (var kv in cases)
             {
@@ -498,6 +507,139 @@ namespace NeuraFrame.JacGameBrain.Tests
             }
             var ok = make();
             Assert.IsNull(ok.RestoreProblem((JsonObject)Json.Parse(good)));
+            // the rng rule: a whole number from 1 to 2147483646 (rng 0 is refused)
+            foreach (var rng in new object[] { 0L, -5L, 0.5, 2147483647L })
+            {
+                var bad = (JsonObject)Json.Parse(good);
+                var slots = bad.GetObject("slots");
+                var last = slots.Last().Key;
+                slots.GetObject(last).GetObject("brain")["rng"] = rng;
+                Assert.AreEqual("slot " + last + ": the brain's rng is not a whole number from 1 to 2147483646", make().RestoreProblem(bad), "rng " + Json.Write(rng));
+            }
+            foreach (var rng in new object[] { 1L, 2147483646L })
+            {
+                var fine = (JsonObject)Json.Parse(good);
+                var slots = fine.GetObject("slots");
+                slots.GetObject(slots.Last().Key).GetObject("brain")["rng"] = rng;
+                Assert.IsNull(make().RestoreProblem(fine), "rng " + Json.Write(rng) + " is valid");
+            }
+        }
+    }
+
+    /// <summary>The public tick-by-tick API reproduces the app's team-starter matches (mate_&lt;option&gt; features).</summary>
+    public class OwnTickLoopTests
+    {
+        [Test]
+        public void OwnLoopOverThePublicApiMatchesTheSportsFixture()
+        {
+            var d = (JsonObject)Json.Parse(File.ReadAllText(Path.Combine(Fixtures.Require(), "sims.json")));
+            int played = 0;
+            foreach (var gv in d.GetList("games"))
+            {
+                var g = (JsonObject)gv;
+                var spec = g.GetObject("spec");
+                if (!(Json.Truthy(spec.Get("team_features", false)) && spec.GetDouble("agents_per_side", 1) > 1)) continue;
+                foreach (var mv in g.GetList("matches"))
+                {
+                    var mj = (JsonObject)mv;
+                    bool explorer = false;
+                    foreach (var sv in mj.GetList("seats")) foreach (var av in (List<object>)sv) if (((JsonObject)av).GetString("kind") == "explorer") explorer = true;
+                    if (explorer) continue; // a training-data agent inside Sim, not something a game loop plays
+                    var notes = new List<string>();
+                    int bad = OwnTickLoop.Mismatches(spec, g.GetObject("model"), g.GetObject("tags"), mj, true, notes);
+                    Assert.AreEqual(0, bad, spec.GetString("id") + " seed " + mj["seed"] + ": " + string.Join("; ", notes));
+                    // with side features only (Observe), the same loop drifts: the fixture does exercise mate_<option>
+                    Assert.Greater(OwnTickLoop.Mismatches(spec, g.GetObject("model"), g.GetObject("tags"), mj, false, null), 0, "side-only features should drift");
+                    played++;
+                }
+            }
+            Assert.Greater(played, 0, "no team starter match in sims.json");
+        }
+    }
+
+    /// <summary>A game developer's own tick loop over a starter, written only against the public API
+    /// (StarterMatch.Acting/Allowed/ObserveAgent/Step, Agent.FromJson, Brain, Rng), replaying a sims fixture match
+    /// and counting every mismatch against the app's record: inputs, choices, receipts and result.</summary>
+    public static class OwnTickLoop
+    {
+        public static int Mismatches(JsonObject spec, JsonObject model, JsonObject tags, JsonObject match, bool perAgent, List<string> notes)
+        {
+            long seed = (long)match.GetDouble("seed", 0);
+            var rec = match.GetObject("record");
+            var m = new StarterMatch(spec, seed);
+            int aps = m.AgentsPerSide;
+            var brains = new Dictionary<int, Brain>();
+            var fixedOpt = new Dictionary<int, string>();
+            var rngs = new Dictionary<int, Rng>();
+            var seats = match.GetList("seats");
+            for (int i = 0; i < seats.Count; i++)
+            {
+                var side = (List<object>)seats[i];
+                for (int k = 0; k < side.Count; k++)
+                {
+                    var a = Agent.FromJson((JsonObject)side[k], model, tags);
+                    int slot = i * aps + k;
+                    if (a.Kind == "brain") brains[slot] = new Brain(a.Model, (object)a.Difficulty, a.Seed, null, null, a.Profile, a.Tags, a.Fallback, true);
+                    else if (a.Kind == "fixed") fixedOpt[slot] = a.Option;
+                    else if (a.Kind == "random") rngs[slot] = new Rng(a.Seed);
+                    else throw new ArgumentException("this loop plays bots, fixed and random agents only, not " + a.Kind);
+                }
+            }
+            var wantTicks = rec.GetList("ticks");
+            var wantDec = rec.GetList("decisions");
+            int bad = 0, n = 0, d = 0;
+            Action<string> miss = s => { bad++; if (notes != null && notes.Count < 10) notes.Add(s); };
+            while (!m.Over)
+            {
+                if (n >= wantTicks.Count) { miss("the match runs past tick " + n); break; }
+                var wt = (JsonObject)wantTicks[n];
+                var inputs = wt.GetObject("inputs");
+                var choices = new Dictionary<KeyValuePair<int, int>, string>();
+                foreach (int i in m.Acting())
+                {
+                    var taken = new List<string>();
+                    for (int k = 0; k < aps; k++)
+                    {
+                        int slot = i * aps + k;
+                        var allowed = m.Allowed(i, k, taken);
+                        var feats = perAgent ? m.ObserveAgent(i, k, choices) : m.Observe(i, k);
+                        string seat = i + ":" + k;
+                        var wi = inputs != null ? inputs.GetObject(seat) : null;
+                        if (wi == null || !Parity.Equal(wi["features"], feats, 1e-9)) miss("tick " + n + " seat " + seat + " features");
+                        if (wi == null || !Parity.Equal(wi["allowed"], new List<object>(allowed), 0)) miss("tick " + n + " seat " + seat + " allowed");
+                        string pick = null;
+                        Brain b;
+                        if (brains.TryGetValue(slot, out b))
+                        {
+                            Receipt r = b.Current == null ? b.Open(feats, m.T, allowed) : b.Think(feats, m.T, allowed, true);
+                            if (r != null)
+                            {
+                                var wd = d < wantDec.Count ? (JsonObject)wantDec[d] : null;
+                                if (wd == null || (long)wd.GetDouble("tick", -1) != n || wd.GetString("seat") != seat ||
+                                    ((JsonObject)wd["receipt"]).GetString("text") != r.Text || !Parity.Equal(wd["receipt"], r, 1e-9))
+                                    miss("tick " + n + " seat " + seat + " receipt");
+                                d++;
+                            }
+                            pick = b.Current != null && allowed.Contains(b.Current) ? b.Current : null;
+                        }
+                        else if (fixedOpt.ContainsKey(slot)) pick = allowed.Contains(fixedOpt[slot]) ? fixedOpt[slot] : null;
+                        else pick = allowed.Count > 0 ? allowed[rngs[slot].Randi(allowed.Count)] : null;
+                        if (pick == null) continue;
+                        choices[new KeyValuePair<int, int>(i, k)] = pick;
+                        if (Json.Truthy(((JsonObject)spec.GetObject("options")[pick]).Get("exclusive", false))) taken.Add(pick);
+                    }
+                }
+                var wch = wt.GetObject("choices");
+                var got = new JsonObject();
+                foreach (var kv in choices.OrderBy(x => x.Key.Key).ThenBy(x => x.Key.Value)) got[kv.Key.Key + ":" + kv.Key.Value] = kv.Value;
+                if (!Parity.Equal(wch, got, 0)) miss("tick " + n + " choices");
+                m.Step(choices);
+                n++;
+            }
+            if (n != wantTicks.Count) miss("ticks " + n + ", want " + wantTicks.Count);
+            if (d != wantDec.Count) miss("receipts " + d + ", want " + wantDec.Count);
+            if (!Parity.Equal(rec["result"], m.Result(), 1e-9)) miss("result");
+            return bad;
         }
     }
 }

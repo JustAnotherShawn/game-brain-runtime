@@ -1019,7 +1019,7 @@ Value Brain::Think(const Value& Features, double Now, const StringList* Allowed,
 	{
 		return Forced(Features, Now, Allowed);
 	}
-	if (St.RethinkEvery <= 0.0 || Now < NextThink)
+	if (St.RethinkEvery <= 0.0 || Now + TimeEps < NextThink)
 	{
 		return Value();
 	}
@@ -1038,7 +1038,7 @@ Value Brain::Think(const Value& Features, double Now, const StringList* Allowed,
 			Bs = It->second;
 		}
 	}
-	if (Best != Current && Bs - Cur >= St.Margin && CanSwitch && Now - LastSwitch >= St.Commit)
+	if (Best != Current && Bs - Cur >= St.Margin && CanSwitch && Now - LastSwitch + TimeEps >= St.Commit)
 	{
 		Value Rec = Value::MakeObject();
 		Rec.Set("t", Value(Now));
@@ -1054,7 +1054,19 @@ Value Brain::Think(const Value& Features, double Now, const StringList* Allowed,
 		Keep(Rec);
 		return Rec;
 	}
+	if (Best != Current && Bs - Cur >= St.Margin && CanSwitch)
+	{
+		LookAtUnlock();  // only the commitment held it
+	}
 	return Value();
+}
+
+// A better plan was held only by the commitment: look again when the commitment ends, if that is before the next
+// scheduled look. Otherwise a bot polled more often could find the plan locked just before the unlock, schedule its next
+// look a whole interval later and decide after a bot polled less often.
+void Brain::LookAtUnlock()
+{
+	NextThink = std::min(NextThink, LastSwitch + St.Commit);
 }
 
 Value Brain::Forced(const Value& Features, double Now, const StringList* Allowed)
@@ -1501,7 +1513,7 @@ Value Brain::ThinkP(const Value& Features, double Now, const StringList* Allowed
 		LastCheck = Ck;
 		return Value();
 	}
-	if (Now < NextThink)
+	if (Now + TimeEps < NextThink)
 	{
 		Value Ck = Value::MakeObject();
 		Ck.Set("t", Value(Now));
@@ -1540,7 +1552,7 @@ Value Brain::ThinkP(const Value& Features, double Now, const StringList* Allowed
 	{
 		Why = "game_blocked_switch";
 	}
-	else if (Now - LastSwitch < St.Commit)
+	else if (Now - LastSwitch + TimeEps < St.Commit)
 	{
 		Why = "commitment_lock";
 	}
@@ -1565,6 +1577,10 @@ Value Brain::ThinkP(const Value& Features, double Now, const StringList* Allowed
 		LastCheck = Ck;
 		Keep(Rec);
 		return Rec;
+	}
+	if (Why == "commitment_lock")
+	{
+		LookAtUnlock();
 	}
 	Value Ck = Value::MakeObject();
 	Ck.Set("t", Value(Now));

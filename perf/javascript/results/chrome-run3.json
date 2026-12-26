@@ -1,0 +1,241 @@
+{
+ "engine": "Chrome",
+ "engine_version": "Chrome/159.0.8154.112 (Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36)",
+ "runtime_version": "2.0.0",
+ "build": "Chrome release build, headless (--headless=new), page served from 127.0.0.1 with COOP and COEP headers (cross-origin isolated); flags --js-flags=--expose-gc and --enable-precise-memory-info for the memory counter only",
+ "hardware": "12th Gen Intel Core i9-12900K, 16 cores (8 performance, 8 efficient), 24 logical processors, 128 GB RAM, Windows 11 Pro build 26300, 64-bit",
+ "cpu_load_before_percent": 6.6,
+ "date": "2026-12-26T03:20:25.774Z",
+ "label": "chrome-run3",
+ "protocol": "perf/PROTOCOL.md, plain brains on hard (tightened version)",
+ "clock": {
+  "source": "performance.now()",
+  "step_us": 5,
+  "cross_origin_isolated": true,
+  "minimum_group_us": 500,
+  "note": "step_us is the smallest step the clock took. Per-call times are means over timed groups of calls; every timed group lasted at least minimum_group_us. Each scenario's timing object gives calls_timed, group_size, groups, shortest_group_us, median_group_us, warmup_calls and calibration_calls (warm-up and calibration calls are not timed)."
+ },
+ "model": {
+  "features": 7,
+  "options": 5,
+  "name": "starters/models/racing.json (the Racing sample model)"
+ },
+ "init": {
+  "model_load_us": 2.016,
+  "model_load_p99_us": 3.317,
+  "brain_new_us": 0.842,
+  "brain_new_p99_us": 2.845,
+  "brains_1000_ms": 0.885,
+  "brains_1000_p99_ms": 0.96,
+  "timing": {
+   "model_load": {
+    "median": 2.015873174818735,
+    "p99": 3.3174601812211293,
+    "calls_timed": 6615,
+    "group_size": 315,
+    "groups": 21,
+    "shortest_group_us": 585,
+    "median_group_us": 635,
+    "minimum_group_us": 500,
+    "every_group_met_minimum": true,
+    "warmup_calls": 50,
+    "calibration_calls": 690
+   },
+   "brain_new": {
+    "median": 0.8417085636800258,
+    "p99": 2.8454774438436305,
+    "calls_timed": 16716,
+    "group_size": 796,
+    "groups": 21,
+    "shortest_group_us": 525,
+    "median_group_us": 670,
+    "minimum_group_us": 500,
+    "every_group_met_minimum": true,
+    "warmup_calls": 200,
+    "calibration_calls": 4384
+   }
+  },
+  "note": "model_load_us: JSON.parse of the model file text; brain_new_us: new Brain(model, \"hard\", seed); brains_1000_ms: median of 7 rounds of 1,000 constructions after one warm-up round, each round one clock reading of about a millisecond"
+ },
+ "preprocess": {
+  "observe_us": 0.224,
+  "observe_p99_us": 0.255,
+  "timing": {
+   "observe": {
+    "median": 0.22370618253399016,
+    "p99": 0.25542570473952764,
+    "calls_timed": 62895,
+    "group_size": 2995,
+    "groups": 21,
+    "shortest_group_us": 620,
+    "median_group_us": 670,
+    "minimum_group_us": 500,
+    "every_group_met_minimum": true,
+    "warmup_calls": 2000,
+    "calibration_calls": 47939
+   }
+  },
+  "note": "Match.observeAgent(0, 0, choices) on the Racing starter, seed 7 (the starter observations)"
+ },
+ "inference": {
+  "look_us": 0.453,
+  "look_p99_us": 0.557,
+  "wait_us": 0.016,
+  "wait_p99_us": 0.029,
+  "look_personality_us": 0.62,
+  "look_personality_p99_us": 1.103,
+  "timing": {
+   "look": {
+    "median": 0.452768744397241,
+    "p99": 0.5570032697547143,
+    "calls_timed": 101310,
+    "group_size": 1535,
+    "groups": 66,
+    "shortest_group_us": 630,
+    "median_group_us": 695,
+    "minimum_group_us": 500,
+    "every_group_met_minimum": true,
+    "warmup_calls": 5000,
+    "calibration_calls": 101773
+   },
+   "wait": {
+    "median": 0.016405258795988142,
+    "p99": 0.028584922963952843,
+    "calls_timed": 844851,
+    "group_size": 40231,
+    "groups": 21,
+    "shortest_group_us": 620,
+    "median_group_us": 660,
+    "minimum_group_us": 500,
+    "every_group_met_minimum": true,
+    "warmup_calls": 5000,
+    "calibration_calls": 693183
+   },
+   "look_personality": {
+    "median": 0.6195652096167855,
+    "p99": 1.1032608540161797,
+    "calls_timed": 100280,
+    "group_size": 920,
+    "groups": 109,
+    "shortest_group_us": 505,
+    "median_group_us": 570,
+    "minimum_group_us": 500,
+    "every_group_met_minimum": true,
+    "warmup_calls": 5000,
+    "calibration_calls": 1173
+   }
+  },
+  "calls_made": {
+   "look": 208083,
+   "wait": 1543034,
+   "look_personality": 106453,
+   "note": "every call made in this step, timed or not: warm-up, calibration, timed groups and (Node.js) single calls; each one was checked"
+  },
+  "looked_calls": 208083,
+  "all_calls_looked": true,
+  "waiting_calls": 1543034,
+  "all_calls_waited": true,
+  "personality_looked_calls": 106453,
+  "all_personality_calls_looked": true,
+  "personality_profile": "strategist",
+  "how_forced": "think is called with the clock at the brain's next look time, brain.next_think, read just before the call; a call counts as a look when next_think moved or the plan changed (that check runs inside the timed group, a few nanoseconds). Wait calls use a clock time before the next look time."
+ },
+ "memory": {
+  "bytes_per_brain": 429,
+  "model_bytes": 646,
+  "counter": "performance.memory.usedJSHeapSize (precise with --enable-precise-memory-info) around forced collections (--js-flags=--expose-gc)",
+  "samples_bytes_per_brain": [
+   429.5,
+   432.2,
+   429.3,
+   433.6,
+   429.3,
+   429.3,
+   429.3,
+   429.3,
+   429.3
+  ],
+  "note": "median of 9 samples; each sample, in its own function call: forced collection, heap, 1,000 brains (or 100 parsed models) kept alive, forced collection, heap"
+ },
+ "scheduling": {
+  "look_interval_s": 0.466667,
+  "ticks": 600,
+  "tick_s": 0.1,
+  "agents": 1000,
+  "note": "plain brains on hard; every started agent calls think every tick with the same observation (preprocess is measured above); the first call opens the brain and counts as a look; a look is counted when brain.next_think moved or the plan changed; three models = the sample model plus copies with every weight times 0.9 and 1.1 (334, 333, 333 agents); staggered: brain i of n makes its first call in the first tick at or after i/n of one look interval; fair = looks_min >= looks_needed, where looks_needed = floor(60 s / look interval rounded up to whole 0.1 s ticks), less one for the staggered start; tick times are single readings of performance.now() per tick",
+  "one_model_synchronous": {
+   "tick_mean_ms": 0.127,
+   "tick_max_ms": 3.08,
+   "looks_busiest_tick": 1000,
+   "max_delay_s": 0.033333,
+   "looks_min": 120,
+   "looks_max": 121,
+   "fair": true,
+   "looks_needed": 120,
+   "effective_interval_s": 0.5
+  },
+  "one_model_staggered": {
+   "tick_mean_ms": 0.114,
+   "tick_max_ms": 0.69,
+   "looks_busiest_tick": 297,
+   "max_delay_s": 0.033333,
+   "looks_min": 119,
+   "looks_max": 121,
+   "fair": true,
+   "looks_needed": 119,
+   "effective_interval_s": 0.5
+  },
+  "three_models_synchronous": {
+   "tick_mean_ms": 0.113,
+   "tick_max_ms": 1.72,
+   "looks_busiest_tick": 1000,
+   "max_delay_s": 0.033333,
+   "looks_min": 120,
+   "looks_max": 121,
+   "fair": true,
+   "looks_needed": 120,
+   "effective_interval_s": 0.5
+  },
+  "three_models_staggered": {
+   "tick_mean_ms": 0.116,
+   "tick_max_ms": 0.48,
+   "looks_busiest_tick": 296,
+   "max_delay_s": 0.033333,
+   "looks_min": 119,
+   "looks_max": 121,
+   "fair": true,
+   "looks_needed": 119,
+   "effective_interval_s": 0.5
+  }
+ },
+ "full_game": {
+  "match_ms": 0.2238,
+  "match_p99_ms": 0.2987,
+  "timing": {
+   "match": {
+    "median": 223.7500101327896,
+    "p99": 298.74999821186066,
+    "calls_timed": 84,
+    "group_size": 4,
+    "groups": 21,
+    "shortest_group_us": 785,
+    "median_group_us": 895,
+    "minimum_group_us": 500,
+    "every_group_met_minimum": true,
+    "warmup_calls": 5,
+    "calibration_calls": 45
+   }
+  },
+  "ticks": 22,
+  "ticks_per_second": 98324,
+  "note": "play (the runtime's own runner), Racing, seed 7, both seats the sample model on hard (plain brains)"
+ },
+ "overload": {
+  "brains": 10000,
+  "tick_ms": 5.415,
+  "tick_p99_ms": 14.01,
+  "repetitions": 21,
+  "all_looked": true,
+  "note": "fresh brains each repetition, one warm-up repetition first; the clock is at every brain's next look time"
+ }
+}

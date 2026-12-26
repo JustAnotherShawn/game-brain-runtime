@@ -523,6 +523,9 @@ StarterMatch::StarterMatch(std::shared_ptr<const Starter> InGame, long long Seed
 	}
 	Cooldown.assign(static_cast<size_t>(N), std::vector<std::map<std::string, long long>>(static_cast<size_t>(Aps)));
 	Choice.assign(static_cast<size_t>(N), std::vector<std::string>(static_cast<size_t>(Aps)));
+	LastChoice.assign(static_cast<size_t>(N), std::vector<std::string>(static_cast<size_t>(Aps)));
+	ObsCache.assign(static_cast<size_t>(N), Value());
+	ObsCacheAt.assign(static_cast<size_t>(N), -1);
 	// the deal: shared setup first (a kickoff coin), then each seat's setup in order (world dice)
 	Apply(Spec.Get("setup_shared", Value::MakeArray()), 0, true);
 	for (int I = 0; I < N; ++I)
@@ -689,6 +692,51 @@ Value StarterMatch::Observe(int I, int /*K*/)
 	return O;
 }
 
+bool StarterMatch::TeamFeatures() const
+{
+	return G->Spec["team_features"].Truthy() && Aps > 1;
+}
+
+Value StarterMatch::ObserveAgent(int I, int K, const Choices& ThisTick)
+{
+	if (ObsCacheAt[static_cast<size_t>(I)] != Steps)
+	{
+		ObsCache[static_cast<size_t>(I)] = Observe(I);
+		ObsCacheAt[static_cast<size_t>(I)] = Steps;
+	}
+	Value Feats = ObsCache[static_cast<size_t>(I)];
+	if (TeamFeatures())
+	{
+		for (const std::string& O : G->OptionIds)
+		{
+			long long C = 0;
+			for (int J = 0; J < Aps; ++J)
+			{
+				if (J == K)
+				{
+					continue;
+				}
+				std::string Role;
+				if (J < K)
+				{
+					auto It = ThisTick.find(Seat(I, J));
+					Role = It == ThisTick.end() ? std::string() : It->second;
+				}
+				else
+				{
+					Role = LastChoice[static_cast<size_t>(I)][static_cast<size_t>(J)];
+				}
+				if (!Role.empty() && Role == O)
+				{
+					++C;
+				}
+			}
+			Feats.Set("mate_" + O, Value(static_cast<double>(C)));
+		}
+	}
+	return Feats;
+}
+
 std::vector<int> StarterMatch::Acting() const
 {
 	std::vector<int> Out;
@@ -850,6 +898,16 @@ bool StarterMatch::Step(const Choices& In)
 	const Value& Spec = G->Spec;
 	std::vector<int> Act = Acting();
 	auto IsActing = [&Act](int I) { return std::find(Act.begin(), Act.end(), I) != Act.end(); };
+	// remember what each acting seat submitted, for the teammates' mate_<option> features next tick
+	for (int I : Act)
+	{
+		for (int K = 0; K < Aps; ++K)
+		{
+			auto It = In.find(Seat(I, K));
+			LastChoice[static_cast<size_t>(I)][static_cast<size_t>(K)] = It == In.end() ? std::string() : It->second;
+		}
+	}
+	++Steps;
 	Choice.assign(static_cast<size_t>(N), std::vector<std::string>(static_cast<size_t>(Aps)));
 	for (int I = 0; I < N; ++I)
 	{

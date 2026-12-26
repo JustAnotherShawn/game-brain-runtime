@@ -24,6 +24,7 @@ extends RefCounted
 const ROSTER_FORMAT := "jac-game-roster/1"
 const STATE_FORMAT := "jac-game-team-state/1"
 const UNITS := 1000000  # resource amounts are counted in millionths
+const LIMIT := 1000000000  # the largest amount, per-step limit and budget: every runtime counts it exactly
 const DIRECTIVE_MAX := 0.25
 
 var roster: Dictionary
@@ -50,6 +51,17 @@ static func slot_seed(roster_seed, slot: String) -> int:
 static func units(v) -> int:
 	return int(floor(float(v) * UNITS + 0.5))
 
+## An amount as it is counted: the nearest whole number of millionths. A grant reports this value, so what is granted
+## and what is taken from the budget are the same number.
+static func counted(v) -> float:
+	return floor(float(v) * UNITS + 0.5) / 1000000.0
+
+## Whether an amount is a whole number of millionths, give or take one step of floating-point noise (0.1 + 0.2
+## counts as 0.3; a value three steps away, such as 999999999.9999996, does not). Anything finer is refused: it could
+## not be granted as asked.
+static func whole_units(v) -> bool:
+	return absf(float(v) - counted(v)) <= absf(float(v)) * 2.5e-16
+
 static func _number(v) -> bool:
 	return (v is float or v is int) and is_finite(float(v))
 
@@ -65,6 +77,8 @@ static func request_problem(rq) -> String:
 		return "invalid_request"
 	var a = rq.get("amount")
 	if not _number(a) or float(a) < 0.0 or float(a) > 1e9:
+		return "invalid_amount"
+	if not whole_units(a):
 		return "invalid_amount"
 	var p = rq.get("priority", 0)
 	if not _number(p) or float(p) < 0.0:
@@ -98,8 +112,9 @@ static func check_roster(r) -> Array:
 				out.append("slot %s: %s must be a number, 0 or more" % [s["slot"], k])
 		if s.has("seed") and not _whole(s["seed"]):
 			out.append("slot %s: seed must be a whole number" % s["slot"])
-	if r.has("budget") and r["budget"] != null and (not _whole(r["budget"]) or float(r["budget"]) < 1.0):
-		out.append("budget must be a whole number, 1 or more")
+	if r.has("budget") and r["budget"] != null and (not _whole(r["budget"]) or float(r["budget"]) < 1.0
+			or float(r["budget"]) > LIMIT):
+		out.append("budget must be a whole number from 1 to 1000000000")
 	var res = r.get("resources", {})
 	if res != null and not (res is Dictionary):
 		out.append("resources must map names to {per_step}")
@@ -110,8 +125,10 @@ static func check_roster(r) -> Array:
 		for k in names_sorted:
 			var v = rd[k]
 			var ps = v.get("per_step") if v is Dictionary else null
-			if not _number(ps) or float(ps) < 0.0:
-				out.append("resource %s: per_step must be a number, 0 or more" % str(k))
+			if not _number(ps) or float(ps) < 0.0 or float(ps) > LIMIT:
+				out.append("resource %s: per_step must be a number from 0 to 1000000000" % str(k))
+			elif not whole_units(ps):
+				out.append("resource %s: per_step must be a whole number of millionths" % str(k))
 	var par := {}
 	var in_group := {}
 	var names := []
@@ -185,7 +202,8 @@ static func check_roster(r) -> Array:
 	return out
 
 ## models, profiles, tags, memories and counters map slot id to that slot's inputs. A slot without a personality
-## gets a neutral one (so it still takes directives). p_budget overrides the roster's budget.
+## gets a neutral one (so it still takes directives). p_budget overrides the roster's budget: a whole number from 0 to
+## 1000000000 (0: no limit); any other value leaves the team unusable, with the reason in problems.
 func _init(p_roster: Dictionary, models: Dictionary, profiles: Dictionary = {}, p_tags: Dictionary = {},
 		memories: Dictionary = {}, p_counters: Dictionary = {}, p_budget = null) -> void:
 	problems = check_roster(p_roster)
@@ -194,9 +212,15 @@ func _init(p_roster: Dictionary, models: Dictionary, profiles: Dictionary = {}, 
 		for p in problems:
 			push_error("JacRoster: unusable roster: " + str(p))
 		return
+	if p_budget != null and not (_num(p_budget) and _whole(p_budget) and float(p_budget) >= 0.0 and float(p_budget) <= LIMIT):
+		problems = ["budget must be a whole number from 0 to 1000000000 (0 means no limit)"]
+		push_error("JacRoster: " + problems[0])
+		return
 	budget = p_budget if p_budget != null else p_roster.get("budget")
 	if budget != null:
 		budget = int(budget)
+		if budget == 0:
+			budget = null  # an explicit 0 means no limit, here as in a save
 	var seed = p_roster.get("seed", 1)
 	for s in p_roster["slots"]:
 		var sid: String = s["slot"]
@@ -319,7 +343,7 @@ func step(now: float, p_obs: Dictionary, requests: Array = []) -> Dictionary:
 		var allowed = o.get("allowed")
 		if b.current != null and allowed != null and not (b.current in allowed):
 			forced.append(sid)
-		elif now >= float(st["next"]):
+		elif now + JacBrain.TIME_EPS >= float(st["next"]):
 			if st["due_since"] == null:
 				st["due_since"] = now
 			due.append(sid)
@@ -381,7 +405,9 @@ func _grant(requests: Array) -> Array:
 			refused.append(c2)
 		elif amt <= int(left[r]):
 			left[r] = int(left[r]) - amt
-			grants.append(rq.duplicate())
+			var gr := rq.duplicate()
+			gr["amount"] = float(amt) / 1000000.0  # the counted amount: what was taken from the budget
+			grants.append(gr)
 		else:
 			var c3 := rq.duplicate()
 			c3["reason"] = "budget_spent"
@@ -399,7 +425,8 @@ func state() -> Dictionary:
 		var b: JacBrain = st["brain"]
 		sl[sid] = {"brain": b.state(), "next": st["next"], "due_since": st["due_since"],
 			"memory": b.memory.to_dict() if b.memory != null else null}
-	return {"format": STATE_FORMAT, "t": t, "budget": budget, "binding": binding, "slots": sl}
+	# budget is always written: 0 means no limit, so a save that lost the field is refused, never uncapped
+	return {"format": STATE_FORMAT, "t": t, "budget": budget if budget != null else 0, "binding": binding, "slots": sl}
 
 ## Restores a save from state(). Refuses (returns the reason, changes nothing) a save from a different team: other
 ## slots, or another binding. Returns "" when restored.
@@ -411,7 +438,7 @@ func restore(d) -> String:
 		return why
 	t = float(d.get("t", 0.0))
 	if not budget_given:
-		budget = int(d["budget"]) if d.get("budget") != null else null
+		budget = int(d["budget"]) if int(d["budget"]) != 0 else null
 	for sid in d["slots"]:
 		var s: Dictionary = d["slots"][sid]
 		var st: Dictionary = slots[sid]
@@ -445,10 +472,10 @@ func restore_problem(d) -> String:
 	if binding != null and not _same(d.get("binding"), binding):
 		return "the save was made with other versions of this team's models, personalities or memories"
 	# every field a restore reads is checked first, so a bad save is refused whole and changes nothing
-	if d.has("t") and not _num(d["t"]):
+	if not _num(d.get("t")):
 		return "the save's time is not a number"
-	if d.get("budget") != null and (not _num(d["budget"]) or not _whole(d["budget"]) or float(d["budget"]) < 1.0):
-		return "the save's budget must be a whole number, 1 or more"
+	if not (_num(d.get("budget")) and _whole(d["budget"]) and float(d["budget"]) >= 0.0 and float(d["budget"]) <= LIMIT):
+		return "the save's budget is not a whole number from 0 to 1000000000 (0 means no limit)"
 	for sid in saved:
 		var why := _slot_problem(d["slots"][sid])
 		if why != "":
@@ -463,9 +490,11 @@ static func _num(v) -> bool:
 
 ## What is wrong with one slot's saved record, or "".
 static func _slot_problem(s) -> String:
+	# The same checks, in the same order, in every runtime. A save always has next and the brain's last_switch,
+	# next_think, rng and story; current, due_since and memory may be absent or null.
 	if not (s is Dictionary):
 		return "the record is not an object"
-	if s.has("next") and not _num(s["next"]):
+	if not _num(s.get("next")):
 		return "next is not a number"
 	if s.get("due_since") != null and not _num(s["due_since"]):
 		return "due_since is not a number"
@@ -474,29 +503,31 @@ static func _slot_problem(s) -> String:
 		return "there is no brain state"
 	if b.get("current") != null and not (b["current"] is String):
 		return "the brain's current option is not text"
-	for k in ["last_switch", "next_think"]:
-		if b.has(k) and not _num(b[k]):
-			return "the brain's %s is not a number" % k
-	if b.has("rng") and not (_num(b["rng"]) and _whole(b["rng"]) and float(b["rng"]) >= 0.0):
-		return "the brain's rng is not a whole number, 0 or more"
-	if b.has("story"):
-		if not (b["story"] is Array):
-			return "the brain's story is not a list"
-		for e in b["story"]:
-			if not (e is Dictionary):
-				return "the brain's story has an entry that is not an object"
+	if not _num(b.get("last_switch")):
+		return "the brain's last_switch is not a number"
+	if not _num(b.get("next_think")):
+		return "the brain's next_think is not a number"
+	var rng = b.get("rng")
+	if not (_num(rng) and _whole(rng) and float(rng) >= 1.0 and float(rng) < float(JacBrain.RNG_M)):
+		return "the brain's rng is not a whole number from 1 to 2147483646"
+	if not (b.get("story") is Array):
+		return "the brain's story is not a list"
+	for e in b["story"]:
+		if not (e is Dictionary):
+			return "the brain's story has an entry that is not an object"
 	var m = s.get("memory")
 	if m != null:
 		if not (m is Dictionary):
 			return "memory is not an object"
-		if m.has("matches") and not (_num(m["matches"]) and _whole(m["matches"]) and float(m["matches"]) >= 0.0):
+		if m.get("matches") != null and not (_num(m["matches"]) and _whole(m["matches"]) and float(m["matches"]) >= 0.0):
 			return "memory matches is not a whole number"
-		if m.has("traits"):
-			if not (m["traits"] is Dictionary):
+		var tr = m.get("traits")
+		if tr != null:
+			if not (tr is Dictionary):
 				return "memory traits is not an object"
-			for k in m["traits"]:
-				if not _num(m["traits"][k]):
-					return "memory trait %s is not a number" % k
+			for k in tr:
+				if not (_num(tr[k]) and float(tr[k]) >= 0.0 and float(tr[k]) <= 1.0):
+					return "a memory trait is not a number from 0 to 1"
 	return ""
 
 ## Equal as JSON values: whole numbers and decimals with the same value match (a save read back from JSON turns 1

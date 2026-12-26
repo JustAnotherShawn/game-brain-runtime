@@ -1,0 +1,211 @@
+{
+  "engine": "Godot",
+  "engine_version": "4.7.2-stable (official)",
+  "runtime_version": "2.0.0",
+  "build": "editor binary (official Godot 4.7.2-stable (official) release download), run headless: no export templates are installed",
+  "hardware": {
+    "cpu": "12th Gen Intel(R) Core(TM) i9-12900K",
+    "logical_processors": 24,
+    "ram_bytes": 137107681280,
+    "os": "Windows 10.0.26300"
+  },
+  "date": "2026-12-26T00:44:43Z",
+  "cpu_load_before_run": "2026-12-26 11:44:43 +1100: Win32_Processor LoadPercentage samples 24, 17, 23, 17, 35, 20 (average 22.7%) in the 18 s before this run",
+  "clock": "Time.get_ticks_usec() (monotonic, whole microseconds); short calls are timed in batches of 10 and each batch's mean per call is one sample",
+  "brains": "plain brains (no personality), difficulty hard, on the Racing sample model; look_personality_us uses the strategist preset",
+  "init": {
+    "model_load_us": 217.0,
+    "model_load_us_p99": 452.0,
+    "model_loads": 600,
+    "model_load_note": "JacBrain.load_model(file): read and parse the sample model's JSON file",
+    "brain_new_us": 18.0,
+    "brain_new_us_p99": 51.0,
+    "brains_1000_ms": 21.018,
+    "brains_1000_ms_runs": [
+      21.024,
+      21.018,
+      20.306,
+      21.717,
+      20.147
+    ]
+  },
+  "model": {
+    "features": 7,
+    "options": 5,
+    "file": "res://addons/jac_game_brain/starters/models/racing.json",
+    "pace_s": 28.0
+  },
+  "preprocess": {
+    "observe_us": 10.5,
+    "observe_us_p99": 29.0,
+    "calls": 20000,
+    "how": "JacStarter.observe(0) on a Racing match at seed 7 (the call JacSim makes for each acting side)"
+  },
+  "inference": {
+    "look_us": {
+      "median": 9.3,
+      "p99": 23.2,
+      "calls": 100000
+    },
+    "wait_us": {
+      "median": 0.4,
+      "p99": 0.8,
+      "calls": 100000
+    },
+    "look_personality_us": {
+      "median": 12.8,
+      "p99": 30.9,
+      "calls": 100000,
+      "profile": "strategist"
+    },
+    "how_look_forced": "before each call the clock is set to the brain's next look time (next_think); a call counts as a look when next_think moved or the plan changed (batches whose last call was not a look: plain 0, strategist 0)",
+    "how_wait": "think called again at the time of the last look; next_think and the plan unchanged after 100,000 calls: true",
+    "features": "observations recorded from one Racing match (seed 7), used in turn"
+  },
+  "memory": {
+    "bytes_per_brain": 4942.592,
+    "model_bytes": 6844,
+    "counter": "OS.get_static_memory_usage() (Godot's own allocator count; it counts only in builds with debug features, such as the editor binary); brains measured after their opening decision, all 1,000 kept alive"
+  },
+  "scheduling": {
+    "one_model_synchronous": {
+      "tick_mean_ms": 3.42697166666667,
+      "tick_max_ms": 16.932,
+      "looks_busiest_tick": 1000,
+      "max_delay_s": 0.0333333333333385,
+      "looks_min": 131,
+      "looks_max": 160,
+      "fair": true,
+      "fair_needs_at_least": 120,
+      "early_looks_per_agent_min": 12,
+      "early_looks_per_agent_max": 26,
+      "ticks_over_16_7_ms": 1,
+      "ticks_over_16_7_ms_by_looks_in_tick": {
+        "1000": 1
+      },
+      "looks_in_slowest_tick": 1000,
+      "fastest_tick_with_busiest_looks_ms": 16.932,
+      "agents": 1000,
+      "ticks": 600,
+      "look_interval_s": 0.466666666666667,
+      "fair_old_rule": true,
+      "fair_needs_at_least_old_rule": 128,
+      "look_interval_in_ticks_s": 0.5,
+      "fair_note": "recomputed after the run for the protocol's tick-aware rule from the recorded looks_min"
+    },
+    "one_model_staggered": {
+      "tick_mean_ms": 3.58375666666666,
+      "tick_max_ms": 7.924,
+      "looks_busiest_tick": 338,
+      "max_delay_s": 0.0999333333333334,
+      "looks_min": 129,
+      "looks_max": 160,
+      "fair": true,
+      "fair_needs_at_least": 119,
+      "early_looks_per_agent_min": 12,
+      "early_looks_per_agent_max": 26,
+      "ticks_over_16_7_ms": 0,
+      "ticks_over_16_7_ms_by_looks_in_tick": {},
+      "looks_in_slowest_tick": 247,
+      "fastest_tick_with_busiest_looks_ms": 4.429,
+      "agents": 1000,
+      "ticks": 600,
+      "look_interval_s": 0.466666666666667,
+      "fair_old_rule": true,
+      "fair_needs_at_least_old_rule": 128,
+      "look_interval_in_ticks_s": 0.5,
+      "fair_note": "recomputed after the run for the protocol's tick-aware rule from the recorded looks_min"
+    },
+    "three_models_synchronous": {
+      "tick_mean_ms": 3.49595666666666,
+      "tick_max_ms": 17.356,
+      "looks_busiest_tick": 1000,
+      "max_delay_s": 0.0333333333333385,
+      "looks_min": 131,
+      "looks_max": 160,
+      "fair": true,
+      "fair_needs_at_least": 120,
+      "early_looks_per_agent_min": 12,
+      "early_looks_per_agent_max": 26,
+      "ticks_over_16_7_ms": 1,
+      "ticks_over_16_7_ms_by_looks_in_tick": {
+        "1000": 1
+      },
+      "looks_in_slowest_tick": 1000,
+      "fastest_tick_with_busiest_looks_ms": 17.356,
+      "agents": 1000,
+      "ticks": 600,
+      "look_interval_s": 0.466666666666667,
+      "fair_old_rule": true,
+      "fair_needs_at_least_old_rule": 128,
+      "look_interval_in_ticks_s": 0.5,
+      "fair_note": "recomputed after the run for the protocol's tick-aware rule from the recorded looks_min"
+    },
+    "three_models_staggered": {
+      "tick_mean_ms": 3.36934833333334,
+      "tick_max_ms": 5.305,
+      "looks_busiest_tick": 338,
+      "max_delay_s": 0.0999333333333334,
+      "looks_min": 129,
+      "looks_max": 160,
+      "fair": true,
+      "fair_needs_at_least": 119,
+      "early_looks_per_agent_min": 12,
+      "early_looks_per_agent_max": 26,
+      "ticks_over_16_7_ms": 0,
+      "ticks_over_16_7_ms_by_looks_in_tick": {},
+      "looks_in_slowest_tick": 260,
+      "fastest_tick_with_busiest_looks_ms": 4.115,
+      "agents": 1000,
+      "ticks": 600,
+      "look_interval_s": 0.466666666666667,
+      "fair_old_rule": true,
+      "fair_needs_at_least_old_rule": 128,
+      "look_interval_in_ticks_s": 0.5,
+      "fair_note": "recomputed after the run for the protocol's tick-aware rule from the recorded looks_min"
+    },
+    "how": "600 ticks of 0.1 s; every agent's think is called every tick with a recorded Racing observation (only the think calls are timed); staggered: brain i of n makes its first call i/n of one look interval after the start; a look = next_think moved or the plan changed; delay = tick time minus the time the look was due (next_think, or the first-call time); fair = no agent got fewer looks than floor(60 s / look interval); the three models are the sample model and copies with every weight times 0.9 and 1.1"
+  },
+  "full_game": {
+    "match_ms": 5.036,
+    "match_ms_p99": 7.588,
+    "plays": 25,
+    "ticks": 23,
+    "ticks_per_second": 4567.1167593328,
+    "how": "JacSim.play(Racing, seed 7, both seats a plain hard brain on the sample model, seeds 14 and 15), no recording"
+  },
+  "overload": {
+    "tick_ms": 94.824,
+    "tick_ms_p99": 116.515,
+    "repetitions": 21,
+    "tick_ms_all": [
+      97.278,
+      93.22,
+      92.849,
+      93.407,
+      92.534,
+      92.765,
+      93.889,
+      98.215,
+      93.81,
+      96.129,
+      93.184,
+      92.742,
+      98.392,
+      105.063,
+      116.515,
+      92.325,
+      94.824,
+      101.433,
+      95.601,
+      95.886,
+      99.183
+    ],
+    "all_looked": true,
+    "brains": 10000,
+    "all_due_before": true,
+    "at_s": 0.466666666666667,
+    "how": "each repetition builds 10,000 fresh plain brains, opens them all at 0, then times the one tick at their shared next look time"
+  },
+  "cpu_load_after_run": "Win32_Processor LoadPercentage samples 22, 31, 31, 40, 26, 23 (average 28.8%) right after the run"
+}

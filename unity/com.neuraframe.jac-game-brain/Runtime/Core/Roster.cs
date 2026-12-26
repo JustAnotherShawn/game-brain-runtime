@@ -12,6 +12,8 @@ namespace NeuraFrame.JacGameBrain
         public const string RosterFormat = "jac-game-roster/1";
         public const string StateFormat = "jac-game-team-state/1";
         public const long Units = 1000000;
+        /// <summary>The largest amount, per-step limit and budget: every runtime counts it exactly.</summary>
+        public const long Limit = 1000000000;
         public const double DirectiveMax = 0.25;
 
         sealed class Slot
@@ -35,15 +37,23 @@ namespace NeuraFrame.JacGameBrain
         public double T;
         JsonObject obs = new JsonObject();
 
-        /// <summary>models, profiles, tags and memories map slot id to that slot's inputs.</summary>
+        /// <summary>models, profiles, tags and memories map slot id to that slot's inputs. budget overrides the
+        /// roster's: a whole number from 0 to 1000000000 (0 means no limit); anything else is refused with a
+        /// JacModelException and no team is made.</summary>
         public Team(JsonObject roster, IDictionary<string, JsonObject> models, IDictionary<string, JsonObject> profiles = null,
             IDictionary<string, JsonObject> tags = null, IDictionary<string, JsonObject> memories = null,
-            IDictionary<string, List<object>> counters = null, long? budget = null)
+            IDictionary<string, List<object>> counters = null, double? budget = null)
         {
             var problems = CheckRoster(roster);
             if (problems.Count > 0) throw new JacModelException("unusable roster: " + string.Join("; ", problems), problems);
+            if (budget.HasValue && !(Whole(budget.Value) && budget.Value >= 0 && budget.Value <= Limit))
+            {
+                const string why = "budget must be a whole number from 0 to 1000000000 (0 means no limit)";
+                throw new JacModelException(why, new List<string> { why });
+            }
             Roster = roster;
-            Budget = budget.HasValue ? (object)budget.Value : roster.Get("budget", null);
+            Budget = budget.HasValue ? (object)(long)budget.Value : roster.Get("budget", null);
+            if (budget.HasValue && budget.Value == 0) Budget = null; // an explicit 0 means no limit, here as in a save
             budgetGiven = budget.HasValue;
             long seed = roster.ContainsKey("seed") ? (long)Json.ToDouble(roster["seed"]) : 1;
             foreach (var so in (List<object>)roster["slots"])
@@ -196,7 +206,7 @@ namespace NeuraFrame.JacGameBrain
                 var b = st.Brain;
                 var allowed = o.GetList("allowed");
                 if (b.Current != null && allowed != null && !allowed.Contains(b.Current)) forced.Add(sid);
-                else if (now >= st.Next)
+                else if (now + Brain.TimeEps >= st.Next)
                 {
                     if (st.DueSince == null) st.DueSince = now;
                     due.Add(sid);
@@ -329,7 +339,9 @@ namespace NeuraFrame.JacGameBrain
                 else if (amt <= left[r])
                 {
                     left[r] -= amt;
-                    grants.Add(new JsonObject(rq));
+                    var g = new JsonObject(rq);
+                    g["amount"] = amt / (double)Units; // the counted amount: what was taken from the budget
+                    grants.Add(g);
                 }
                 else
                 {
@@ -344,6 +356,17 @@ namespace NeuraFrame.JacGameBrain
         /// <summary>A resource amount in millionths (half rounds up), so sums are exact in every runtime.</summary>
         public static long ToUnits(double v) { return (long)Math.Floor(v * Units + 0.5); }
 
+        /// <summary>An amount as it is counted: the nearest whole number of millionths. A grant reports this value,
+        /// so what is granted and what is taken from the budget are the same number.</summary>
+        public static double Counted(double v) { return Math.Floor(v * Units + 0.5) / 1000000.0; }
+
+        /// <summary>Whether an amount is a whole number of millionths, allowing one step of floating-point noise
+        /// (0.1 + 0.2 counts as 0.3). Anything finer is refused: it could not be granted as asked.</summary>
+        public static bool WholeUnits(double v)
+        {
+            return Math.Abs(v - Counted(v)) <= Math.Abs(v) * 2.5e-16;
+        }
+
         /// <summary>Why a resource request is refused before ordering, or null.</summary>
         public static string RequestProblem(object rqv)
         {
@@ -351,6 +374,7 @@ namespace NeuraFrame.JacGameBrain
             if (rq == null || !(rq["slot"] is string) || !(rq["resource"] is string)) return "invalid_request";
             object a = rq["amount"];
             if (!JacModel.Finite(a) || Json.ToDouble(a) < 0 || Json.ToDouble(a) > 1e9) return "invalid_amount";
+            if (!WholeUnits(Json.ToDouble(a))) return "invalid_amount";
             object p = rq.Get("priority", 0L);
             if (!JacModel.Finite(p) || Json.ToDouble(p) < 0) return "invalid_priority";
             return null;
@@ -362,7 +386,8 @@ namespace NeuraFrame.JacGameBrain
             var o = new JsonObject();
             o["format"] = StateFormat;
             o["t"] = T;
-            o["budget"] = Budget;
+            // budget is always written: 0 means no limit, so a save that lost the field is refused, never uncapped
+            o["budget"] = Budget != null ? (long)Json.ToDouble(Budget) : 0L;
             o["binding"] = Binding;
             var ss = new JsonObject();
             foreach (var kv in slots)
@@ -385,7 +410,11 @@ namespace NeuraFrame.JacGameBrain
             string problem = RestoreProblem(d);
             if (problem != null) throw new ArgumentException("incompatible save: " + problem);
             T = d.GetDouble("t", 0.0);
-            if (!budgetGiven) Budget = d.Get("budget", null);
+            if (!budgetGiven)
+            {
+                long b = (long)Json.ToDouble(d["budget"]);
+                Budget = b == 0 ? null : (object)b;
+            }
             foreach (var kv in d.GetObject("slots"))
             {
                 var st = slots[kv.Key];
@@ -418,9 +447,9 @@ namespace NeuraFrame.JacGameBrain
             if (Binding != null && !JsonEquals(d.Get("binding", null), Binding))
                 return "the save was made with other versions of this team's models, personalities or memories";
             // every field a restore reads is checked first, so a bad save is refused whole and changes nothing
-            if (d.ContainsKey("t") && !Finite(d.Get("t", null))) return "the save's time is not a number";
+            if (!Finite(d.Get("t", null))) return "the save's time is not a number";
             object bv = d.Get("budget", null);
-            if (bv != null && !(Whole(bv) && Json.ToDouble(bv) >= 1)) return "the save's budget must be a whole number, 1 or more";
+            if (!(Whole(bv) && Json.ToDouble(bv) >= 0 && Json.ToDouble(bv) <= Limit)) return "the save's budget is not a whole number from 0 to 1000000000 (0 means no limit)";
             foreach (var sid in saved)
             {
                 string why = SlotProblem(ss.Get(sid, null));
@@ -434,12 +463,14 @@ namespace NeuraFrame.JacGameBrain
         static bool Finite(object v) { return IsNum(v) && !double.IsNaN(Json.ToDouble(v)) && !double.IsInfinity(Json.ToDouble(v)); }
         static bool Whole(object v) { return Finite(v) && Math.Floor(Json.ToDouble(v)) == Json.ToDouble(v); }
 
-        /// <summary>What is wrong with one slot's saved record, or null.</summary>
+        /// <summary>What is wrong with one slot's saved record, or null (the same checks, in the same order, in every
+        /// runtime). A save always has next and the brain's last_switch, next_think, rng and story; current,
+        /// due_since and memory may be absent or null.</summary>
         static string SlotProblem(object sv)
         {
             var s = sv as JsonObject;
             if (s == null) return "the record is not an object";
-            if (s.ContainsKey("next") && !Finite(s.Get("next", null))) return "next is not a number";
+            if (!Finite(s.Get("next", null))) return "next is not a number";
             object due = s.Get("due_since", null);
             if (due != null && !Finite(due)) return "due_since is not a number";
             var b = s.Get("brain", null) as JsonObject;
@@ -447,19 +478,12 @@ namespace NeuraFrame.JacGameBrain
             object cur = b.Get("current", null);
             if (cur != null && !(cur is string)) return "the brain's current option is not text";
             foreach (var k in new[] { "last_switch", "next_think" })
-            {
-                object v = b.Get(k, null);
-                if (v != null && !Finite(v)) return "the brain's " + k + " is not a number";
-            }
+                if (!Finite(b.Get(k, null))) return "the brain's " + k + " is not a number";
             object rng = b.Get("rng", null);
-            if (rng != null && !(Whole(rng) && Json.ToDouble(rng) >= 0)) return "the brain's rng is not a whole number, 0 or more";
-            object story = b.Get("story", null);
-            if (story != null)
-            {
-                var lst = story as List<object>;
-                if (lst == null) return "the brain's story is not a list";
-                foreach (var e in lst) if (!(e is JsonObject)) return "the brain's story has an entry that is not an object";
-            }
+            if (!(Whole(rng) && Json.ToDouble(rng) >= 1 && Json.ToDouble(rng) < Rng.M)) return "the brain's rng is not a whole number from 1 to 2147483646";
+            var lst = b.Get("story", null) as List<object>;
+            if (lst == null) return "the brain's story is not a list";
+            foreach (var e in lst) if (!(e is JsonObject)) return "the brain's story has an entry that is not an object";
             object mv = s.Get("memory", null);
             if (mv != null)
             {
@@ -472,7 +496,8 @@ namespace NeuraFrame.JacGameBrain
                 {
                     var to = tr as JsonObject;
                     if (to == null) return "memory traits is not an object";
-                    foreach (var kv in to) if (kv.Value != null && !Finite(kv.Value)) return "memory trait " + kv.Key + " is not a number";
+                    foreach (var kv in to)
+                        if (!(Finite(kv.Value) && Json.ToDouble(kv.Value) >= 0 && Json.ToDouble(kv.Value) <= 1)) return "a memory trait is not a number from 0 to 1";
                 }
             }
             return null;
@@ -522,8 +547,8 @@ namespace NeuraFrame.JacGameBrain
                     output.Add("slot " + sid + ": seed must be a whole number");
             }
             if (roster.ContainsKey("budget") && roster["budget"] != null &&
-                (!Json.IsInteger(roster["budget"]) || Json.ToDouble(roster["budget"]) < 1))
-                output.Add("budget must be a whole number, 1 or more");
+                (!Json.IsInteger(roster["budget"]) || Json.ToDouble(roster["budget"]) < 1 || Json.ToDouble(roster["budget"]) > Limit))
+                output.Add("budget must be a whole number from 1 to 1000000000");
             object resV = roster.Get("resources", new JsonObject());
             if (resV != null && !(resV is JsonObject)) output.Add("resources must map names to {per_step}");
             else if (resV != null)
@@ -534,8 +559,10 @@ namespace NeuraFrame.JacGameBrain
                 {
                     var v = ((JsonObject)resV)[k] as JsonObject;
                     object ps = v != null ? v.Get("per_step", null) : null;
-                    if (!IsNum(ps) || !Json.IsFinite(ps) || Json.ToDouble(ps) < 0)
-                        output.Add("resource " + k + ": per_step must be a number, 0 or more");
+                    if (!IsNum(ps) || !Json.IsFinite(ps) || Json.ToDouble(ps) < 0 || Json.ToDouble(ps) > Limit)
+                        output.Add("resource " + k + ": per_step must be a number from 0 to 1000000000");
+                    else if (!WholeUnits(Json.ToDouble(ps)))
+                        output.Add("resource " + k + ": per_step must be a whole number of millionths");
                 }
             }
             var parentM = new Dictionary<string, string>();

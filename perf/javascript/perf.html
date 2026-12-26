@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Game Brain performance (JavaScript)</title>
+<pre id="out">running</pre>
+<script type="module">
+// Runs perf.mjs in this page and sends the result back to run-chrome.mjs, which serves this page on 127.0.0.1.
+import * as J from '../../javascript/index.mjs';
+import { run } from './perf.mjs';
+const text = async path => (await fetch(path)).text();
+const out = await run(J, {
+  modelText: await text('../../javascript/starters/models/racing.json'),
+  specText: await text('../../javascript/starters/racing.json'),
+  engine: 'Chrome', engine_version: navigator.userAgent, build: 'browser page',
+  label: new URLSearchParams(location.search).get('label'), crossOriginIsolated: globalThis.crossOriginIsolated,
+  gc: globalThis.gc, heapUsed: performance.memory ? () => performance.memory.usedJSHeapSize : null,
+  memoryCounter: 'performance.memory.usedJSHeapSize (precise with --enable-precise-memory-info) around forced collections (--js-flags=--expose-gc)',
+  pause: () => new Promise(r => setTimeout(r, 0)),
+});
+document.getElementById('out').textContent = JSON.stringify(out, null, 1);
+await fetch('/result', { method: 'POST', body: JSON.stringify(out) });
+</script>

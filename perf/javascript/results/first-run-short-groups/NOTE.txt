@@ -1,0 +1,11 @@
+First JavaScript runs (26 December 2026, 13:44 to 13:45 Sydney), replaced the same day.
+
+Why they were replaced: perf.mjs sized each timing group with a pilot loop that read the clock after every call,
+then timed fixed-size groups that did not. The stated minimum per group (100 clock steps and at least 50 microseconds)
+was therefore only a calibration target, and the real groups fell short of it: in chrome-run3 a group of 2,119 wait
+calls lasted about 81 microseconds (about 16 clock steps). All 18 inference medians in these six files come from
+groups shorter than the stated minimum. The files also mention a batches field that is not in the JSON, and
+inference.calls_each counted only plain looks. (Found in Astra's audit, evidence/perf-1400.)
+
+The current perf.mjs calibrates by timing whole groups, checks every timed group against the minimum and records the
+shortest group per scenario. The files in results/ were measured again with it. These six are kept as they were.

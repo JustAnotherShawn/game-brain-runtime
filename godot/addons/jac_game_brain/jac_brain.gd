@@ -24,6 +24,9 @@ extends RefCounted
 const VERSION := "2.0.0"
 const FORMAT := "jac-game-brain/1"
 const RNG_M := 2147483647
+## Times are compared with this tolerance (one billionth of a second), in every runtime, so a due time that is a sum
+## of fractions (0.1 + 0.2) does not slip one step past the moment it was meant for.
+const TIME_EPS := 1e-9
 const PACE_BASE := 1200.0   # the preset styles' timings suit matches of about this many seconds
 const STORY_MAX := 64
 
@@ -328,7 +331,7 @@ func think(f, now: float, allowed = null, can_switch: bool = true):
 		return null if opened.is_empty() else opened
 	if allowed != null and not (current in allowed):
 		return _forced(f, now, allowed)
-	if float(style["rethink_every"]) <= 0.0 or now < next_think:
+	if float(style["rethink_every"]) <= 0.0 or now + TIME_EPS < next_think:
 		return null
 	var scores := score(f, allowed)
 	if scores.is_empty():
@@ -341,14 +344,22 @@ func think(f, now: float, allowed = null, can_switch: bool = true):
 		if scores.has(id) and scores[id] > bs:
 			best = id
 			bs = scores[id]
-	if best != current and bs - cur >= float(style["margin"]) and can_switch and now - last_switch >= float(style["commit"]):
+	if best != current and bs - cur >= float(style["margin"]) and can_switch and now - last_switch + TIME_EPS >= float(style["commit"]):
 		var rec := {"t": now, "kind": "switch", "option": best, "score": bs, "from": current, "from_score": cur,
 			"text": "changes to %s (rates it %d%% against %d%% for %s)" % [label(best), _pct(bs), _pct(cur), label(current)]}
 		current = best
 		last_switch = now
 		_keep(rec)
 		return rec
+	if best != current and bs - cur >= float(style["margin"]) and can_switch:
+		_look_at_unlock()  # only the commitment held it
 	return null
+
+## A better plan was held only by the commitment: look again when the commitment ends, if that is before the next
+## scheduled look. Otherwise a bot polled more often could find the plan locked just before the unlock, schedule its
+## next look a whole interval later and decide after a bot polled less often.
+func _look_at_unlock() -> void:
+	next_think = minf(next_think, last_switch + float(style["commit"]))
 
 ## The option in play is no longer allowed: change now, whatever the timing, margin or can_switch. With nothing
 ## allowed there is nothing to change to, so it returns null.
@@ -584,7 +595,7 @@ func _think_p(f, now: float, allowed, can_switch: bool):
 	if float(style["rethink_every"]) <= 0.0:
 		last_check = {"t": now, "kind": "hold", "why": "never_rethinks"}
 		return null
-	if now < next_think:
+	if now + TIME_EPS < next_think:
 		last_check = {"t": now, "kind": "hold", "why": "waiting", "next_think": next_think}
 		return null
 	var sc2 = _score_or_null(f, allowed)
@@ -607,7 +618,7 @@ func _think_p(f, now: float, allowed, can_switch: bool):
 		why = "margin_not_met"
 	elif not can_switch:
 		why = "game_blocked_switch"
-	elif now - last_switch < float(style["commit"]):
+	elif now - last_switch + TIME_EPS < float(style["commit"]):
 		why = "commitment_lock"
 	if why == null:
 		var rec2 := {"t": now, "kind": "switch", "option": best2, "score": scores2[best2], "from": current,
@@ -619,6 +630,8 @@ func _think_p(f, now: float, allowed, can_switch: bool):
 		last_check = {"t": now, "kind": "switch", "why": "better_utility"}
 		_keep(rec2)
 		return rec2
+	if why == "commitment_lock":
+		_look_at_unlock()
 	last_check = {"t": now, "kind": "hold", "why": why, "best": best2, "gap": bu - cur,
 		"commit_until": last_switch + float(style["commit"])}
 	return null

@@ -168,23 +168,16 @@ namespace NeuraFrame.JacGameBrain.Samples
             var pending = new List<KeyValuePair<string, Dictionary<string, double>>>();
             var pendingSeat = new List<KeyValuePair<int, int>>();
             double tChoice = match.T;
-            var ids = new List<string>(match.OptionIds);
             foreach (int i in match.Acting())
             {
-                var feats = match.Observe(i);
                 var taken = new List<string>();
                 for (int k = 0; k < Aps; k++)
                 {
                     int slot = i * Aps + k;
                     var allowed = match.Allowed(i, k, taken);
-                    var f = new JsonObject(feats);
-                    if (Json.Truthy(spec.Get("team_features", false)) && Aps > 1)
-                        foreach (var o in ids)
-                        {
-                            int c = 0;
-                            for (int j = 0; j < Aps; j++) if (j != k && lastPick[i * Aps + j] == o) c++;
-                            f["mate_" + o] = (double)c;
-                        }
+                    // what this agent sees, as the app builds it: the side's observations plus, in team starters,
+                    // mate_<option> counts (teammates earlier in this tick by this tick's choice, later ones by last tick's)
+                    var f = match.ObserveAgent(i, k, choices);
                     string pick = null;
                     var b = brains[slot];
                     if (b != null)
@@ -249,8 +242,19 @@ namespace NeuraFrame.JacGameBrain.Samples
             yield return new WaitForEndOfFrame();
             ScreenCapture.CaptureScreenshot(p);
             Debug.Log("[JacGameBrain] demo screenshot " + p + " at t=" + match.T);
-            yield return new WaitForSeconds(1.0f);
-            Application.Quit(File.Exists(p) ? 0 : 1);
+            // the screenshot is written asynchronously: wait for the file (up to 10 s) before quitting
+            float deadline = Time.realtimeSinceStartup + 10f;
+            while (!File.Exists(p) && Time.realtimeSinceStartup < deadline) yield return new WaitForSecondsRealtime(0.1f);
+            if (File.Exists(p))
+            {
+                yield return new WaitForSecondsRealtime(0.2f); // let the writer finish and close the file
+                Application.Quit(0);
+            }
+            else
+            {
+                Debug.LogError("[JacGameBrain] demo screenshot was not written within 10 s: " + p);
+                Application.Quit(1);
+            }
         }
 
         void RunSelfPlay()
@@ -402,15 +406,16 @@ namespace NeuraFrame.JacGameBrain.Samples
             GUI.color = Color.white;
         }
 
-        static GUIStyle rich, small;
+        // per component, not static: a cached style built from GUI.skin must not outlive the play session that made it
+        GUIStyle rich, small;
 
-        static GUIStyle Rich()
+        GUIStyle Rich()
         {
             if (rich == null) rich = new GUIStyle(GUI.skin.label) { richText = true };
             return rich;
         }
 
-        static GUIStyle Small()
+        GUIStyle Small()
         {
             if (small == null) small = new GUIStyle(GUI.skin.label) { fontSize = 11, wordWrap = true };
             return small;

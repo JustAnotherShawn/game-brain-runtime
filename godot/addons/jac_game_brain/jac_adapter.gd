@@ -20,8 +20,11 @@ extends SceneTree
 ## Only protocol lines go to stdout; problems go to stderr, and the process exits 2 on a protocol error, 0 at the end
 ## of a match or when the app closes stdin. Choices from seats that are not acting, or not allowed now, are refused
 ## by the interpreter and listed in the end message's log. Team games (agents_per_side above 1) offer each agent the
-## options allowed before its teammates choose, and mate_<option> features count teammates by their last executed
-## option.
+## options allowed before its teammates choose. The mate_<option> features agents decide on follow the match runner's
+## rule (JacSim, the app, JacStarter.observe_agent): a teammate that acts earlier in the tick counts with the choice it
+## made this tick, one that acts later with the option the game accepted at its last turn. This adapter can only
+## send one observation per tick, before anyone chooses, so the values it sends count every teammate by the option it
+## played last tick; the app, which builds the tick's choices agent by agent, gives each agent the rule's values.
 
 const PROTOCOL := "jac-game-adapter/1"
 const EMPTY_READ_WAIT_MS := 8000

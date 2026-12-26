@@ -1,0 +1,6 @@
+11:40:48 before run 1: load 13.2%
+11:41:03 run 1 exit 0 ; after: load 13.3%
+11:41:14 before run 2: load 13.5%
+11:41:23 run 2 exit 0 ; after: load 6.3%
+11:41:35 before run 3: load 7.8%
+11:41:44 run 3 exit 0 ; after: load 15.1%

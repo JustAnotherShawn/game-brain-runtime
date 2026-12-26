@@ -75,8 +75,8 @@ weights will differ from the sample model's, which came from 2,000 matches. Use 
 Baseline: two seats: an even contest gives each side half the wins. Best score share: **aggressor**.
 
 Findings from that run:
-- survivor reverses a decision 13.6 times per match (A to B and straight back)
-- baseline reverses a decision 2.6 times per match (A to B and straight back)
+- Average reversals per match for survivor: 13.6 (A to B and straight back)
+- Average reversals per match for baseline: 2.6 (A to B and straight back)
 - aggressor has the best win rate but uses attack 100% of the time: predictable play a person may find dull or exploit
 
 ## Change it

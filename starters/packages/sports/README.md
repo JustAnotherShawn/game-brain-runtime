@@ -75,9 +75,9 @@ weights will differ from the sample model's, which came from 2,000 matches. Use 
 Baseline: two seats: an even contest gives each side half the wins. Best score share: **aggressor**.
 
 Findings from that run:
-- aggressor reverses a decision 27.2 times per match (A to B and straight back)
-- gambler reverses a decision 27.0 times per match (A to B and straight back)
-- rival reverses a decision 25.4 times per match (A to B and straight back)
+- Average reversals per match for aggressor: 27.2 (A to B and straight back)
+- Average reversals per match for gambler: 27.0 (A to B and straight back)
+- Average reversals per match for rival: 25.4 (A to B and straight back)
 
 ## Change it
 

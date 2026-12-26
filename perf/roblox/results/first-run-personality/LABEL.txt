@@ -1,0 +1,3 @@
+First runs (26 December 2026, 00:14 to 00:22 UTC), made before perf/PROTOCOL.md was tightened.
+Timed brains used the Strategist personality preset, so these numbers do not compare with other engines.
+perf-first-run.luau.txt is the script that made them. The current results are in the folder above.

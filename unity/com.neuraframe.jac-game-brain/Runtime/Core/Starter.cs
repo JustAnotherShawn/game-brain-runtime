@@ -39,6 +39,8 @@ namespace NeuraFrame.JacGameBrain
         /// <summary>Refused, fizzled, missed-turn and round entries, in order.</summary>
         public readonly List<object> Log = new List<object>();
         readonly List<string> optionIds;
+        // each agent's option submitted the last time its side acted (null: none), for mate_<option> features
+        readonly string[][] lastSubmitted;
 
         public StarterMatch(JsonObject spec, long seed)
         {
@@ -76,6 +78,8 @@ namespace NeuraFrame.JacGameBrain
             }
             optionIds = new List<string>(spec.GetObject("options").Keys);
             optionIds.Sort(string.CompareOrdinal);
+            lastSubmitted = new string[N][];
+            for (int i = 0; i < N; i++) lastSubmitted[i] = new string[AgentsPerSide];
             Apply(spec.GetList("setup_shared"), 0, true);
             for (int i = 0; i < N; i++) Apply(spec.GetList("setup"), i, false);
         }
@@ -214,6 +218,36 @@ namespace NeuraFrame.JacGameBrain
             return o;
         }
 
+        /// <summary>True when every agent also sees mate_&lt;option&gt; features (team_features and more than one agent
+        /// per side).</summary>
+        public bool TeamFeatures { get { return Json.Truthy(Spec.Get("team_features", false)) && AgentsPerSide > 1; } }
+
+        /// <summary>Everything agent k of side i sees this tick, exactly as the app's match runner builds it: the side's
+        /// observations (Observe) and, for team starters (TeamFeatures), one mate_&lt;option&gt; feature per option,
+        /// in option order, counting the teammates on that option. A teammate who acts earlier in this tick (j &lt; k)
+        /// counts with its choice this tick, taken from chosenThisTick (the choices you are collecting for Step;
+        /// absent or null: none); a teammate who acts later (j &gt; k) counts with the option it submitted the last
+        /// time its side acted (Step remembers it; none before the first). Agents choose in order k = 0, 1, ...</summary>
+        public JsonObject ObserveAgent(int i, int k, IDictionary<KeyValuePair<int, int>, string> chosenThisTick = null)
+        {
+            var o = Observe(i, k);
+            if (!TeamFeatures) return o;
+            foreach (var oid in optionIds)
+            {
+                int c = 0;
+                for (int j = 0; j < AgentsPerSide; j++)
+                {
+                    if (j == k) continue;
+                    string role = null;
+                    if (j < k) { if (chosenThisTick != null) chosenThisTick.TryGetValue(new KeyValuePair<int, int>(i, j), out role); }
+                    else role = lastSubmitted[i][j];
+                    if (role == oid) c++;
+                }
+                o["mate_" + oid] = (double)c;
+            }
+            return o;
+        }
+
         /// <summary>The options agent k of side i may choose now (sorted). taken: exclusive options teammates
         /// already took this tick.</summary>
         public List<string> Allowed(int i, int k = 0, ICollection<string> taken = null)
@@ -298,6 +332,13 @@ namespace NeuraFrame.JacGameBrain
         {
             if (Over) return true;
             var acting = Acting();
+            foreach (int i in acting)
+                for (int k = 0; k < AgentsPerSide; k++)
+                {
+                    string sub = null;
+                    if (choices != null) choices.TryGetValue(new KeyValuePair<int, int>(i, k), out sub);
+                    lastSubmitted[i][k] = sub;
+                }
             for (int i = 0; i < N; i++) for (int k = 0; k < AgentsPerSide; k++) choice[i][k] = null;
             var opts = Spec.GetObject("options");
             for (int i = 0; i < N; i++)

@@ -1,0 +1,433 @@
+{
+ "format": "jac-game-starter/1",
+ "id": "cards",
+ "name": "Three-seat bluffing",
+ "genre": "cards",
+ "summary": "Three players take turns. Each round everyone draws a hidden hand, then bluffs, commits, conserves or folds; the best unfolded hand takes the pot. Only visible information reaches a player.",
+ "question": "Are turns, draws and rotated seats handled fairly?",
+ "initiative": "turns",
+ "sides": 3,
+ "tick": 1.0,
+ "length": 45.0,
+ "turn_based": true,
+ "leader_var": "chips",
+ "state": {
+  "chips": {
+   "init": 30.0,
+   "min": 0.0
+  },
+  "hand": {
+   "init": 0.5,
+   "min": 0.0,
+   "max": 1.0
+  },
+  "in_pot": {
+   "init": 0.0
+  },
+  "folded": {
+   "init": 0.0,
+   "min": 0.0,
+   "max": 1.0
+  },
+  "bluffs": {
+   "init": 0.0
+  }
+ },
+ "shared": {
+  "pot": {
+   "init": 0.0,
+   "min": 0.0
+  },
+  "rounds": {
+   "init": 0.0
+  },
+  "bets": {
+   "init": 0.0
+  },
+  "folds": {
+   "init": 0.0
+  }
+ },
+ "missed_turn": [
+  {
+   "target": "self",
+   "var": "folded",
+   "set": 1
+  }
+ ],
+ "options": {
+  "bluff": {
+   "label": "Bluff",
+   "tags": {
+    "aggression": 0.9,
+    "risk": 1.0
+   },
+   "requires": [
+    {
+     "gte": [
+      {
+       "var": "chips"
+      },
+      3
+     ]
+    },
+    {
+     "lt": [
+      {
+       "var": "folded"
+      },
+      1
+     ]
+    }
+   ],
+   "effects": [
+    {
+     "target": "self",
+     "var": "chips",
+     "add": -3
+    },
+    {
+     "target": "self",
+     "var": "in_pot",
+     "add": 3
+    },
+    {
+     "target": "shared",
+     "var": "pot",
+     "add": 3
+    },
+    {
+     "target": "shared",
+     "var": "bets",
+     "add": 1
+    },
+    {
+     "target": "self",
+     "var": "bluffs",
+     "add": {
+      "if": [
+       {
+        "lt": [
+         {
+          "var": "hand"
+         },
+         0.4
+        ]
+       },
+       1,
+       0
+      ]
+     }
+    }
+   ]
+  },
+  "commit": {
+   "label": "Commit",
+   "tags": {
+    "aggression": 0.6,
+    "risk": 0.4
+   },
+   "requires": [
+    {
+     "gte": [
+      {
+       "var": "chips"
+      },
+      2
+     ]
+    },
+    {
+     "lt": [
+      {
+       "var": "folded"
+      },
+      1
+     ]
+    }
+   ],
+   "effects": [
+    {
+     "target": "self",
+     "var": "chips",
+     "add": -2
+    },
+    {
+     "target": "self",
+     "var": "in_pot",
+     "add": 2
+    },
+    {
+     "target": "shared",
+     "var": "pot",
+     "add": 2
+    },
+    {
+     "target": "shared",
+     "var": "bets",
+     "add": 1
+    }
+   ]
+  },
+  "conserve": {
+   "label": "Conserve",
+   "tags": {
+    "aggression": -0.4,
+    "risk": -0.5
+   },
+   "requires": [
+    {
+     "gte": [
+      {
+       "var": "chips"
+      },
+      1
+     ]
+    },
+    {
+     "lt": [
+      {
+       "var": "folded"
+      },
+      1
+     ]
+    }
+   ],
+   "effects": [
+    {
+     "target": "self",
+     "var": "chips",
+     "add": -1
+    },
+    {
+     "target": "self",
+     "var": "in_pot",
+     "add": 1
+    },
+    {
+     "target": "shared",
+     "var": "pot",
+     "add": 1
+    },
+    {
+     "target": "shared",
+     "var": "bets",
+     "add": 1
+    }
+   ]
+  },
+  "fold": {
+   "label": "Fold",
+   "tags": {
+    "aggression": -1.0,
+    "risk": -1.0
+   },
+   "requires": [
+    {
+     "lt": [
+      {
+       "var": "folded"
+      },
+      1
+     ]
+    }
+   ],
+   "effects": [
+    {
+     "target": "self",
+     "var": "folded",
+     "set": 1
+    },
+    {
+     "target": "shared",
+     "var": "folds",
+     "add": 1
+    }
+   ]
+  }
+ },
+ "setup": [
+  {
+   "target": "self",
+   "var": "hand",
+   "set": {
+    "rand": [
+     0,
+     1
+    ]
+   }
+  }
+ ],
+ "round": {
+  "every": 3,
+  "eligible": {
+   "lt": [
+    {
+     "var": "folded"
+    },
+    1
+   ]
+  },
+  "rank": {
+   "var": "hand"
+  },
+  "award": [
+   {
+    "target": "self",
+    "var": "chips",
+    "add": {
+     "mul": [
+      {
+       "shared": "pot"
+      },
+      {
+       "round_share": true
+      }
+     ]
+    }
+   }
+  ],
+  "reset": [
+   {
+    "target": "self",
+    "var": "hand",
+    "set": {
+     "rand": [
+      0,
+      1
+     ]
+    }
+   },
+   {
+    "target": "self",
+    "var": "in_pot",
+    "set": 0
+   },
+   {
+    "target": "self",
+    "var": "folded",
+    "set": 0
+   }
+  ],
+  "reset_shared": [
+   {
+    "target": "shared",
+    "var": "pot",
+    "set": {
+     "if": [
+      {
+       "gt": [
+        {
+         "round_winners": true
+        },
+        0
+       ]
+      },
+      0,
+      {
+       "shared": "pot"
+      }
+     ]
+    }
+   },
+   {
+    "target": "shared",
+    "var": "rounds",
+    "add": 1
+   },
+   {
+    "target": "shared",
+    "var": "bets",
+    "set": 0
+   },
+   {
+    "target": "shared",
+    "var": "folds",
+    "set": 0
+   }
+  ]
+ },
+ "observations": [
+  {
+   "feature": "hand",
+   "expr": {
+    "var": "hand"
+   }
+  },
+  {
+   "feature": "chips",
+   "expr": {
+    "div": [
+     {
+      "var": "chips"
+     },
+     60
+    ]
+   }
+  },
+  {
+   "feature": "pot",
+   "expr": {
+    "div": [
+     {
+      "shared": "pot"
+     },
+     20
+    ]
+   }
+  },
+  {
+   "feature": "bets_before",
+   "expr": {
+    "div": [
+     {
+      "shared": "bets"
+     },
+     2
+    ]
+   }
+  },
+  {
+   "feature": "folds_before",
+   "expr": {
+    "div": [
+     {
+      "shared": "folds"
+     },
+     2
+    ]
+   }
+  },
+  {
+   "feature": "leader_chips",
+   "expr": {
+    "div": [
+     {
+      "other": "chips"
+     },
+     60
+    ]
+   }
+  },
+  {
+   "feature": "time",
+   "expr": {
+    "div": [
+     {
+      "time": true
+     },
+     45
+    ]
+   }
+  }
+ ],
+ "end": {
+  "score": {
+   "var": "chips"
+  }
+ },
+ "metrics": {
+  "turn_order": "each seat acts once per three ticks",
+  "seat_bias": "wins by seat over rotated seats",
+  "chips_conserved": "the sum of chips plus the pot never changes"
+ }
+}

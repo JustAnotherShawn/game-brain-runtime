@@ -5,7 +5,7 @@
 Open the file in Roblox Studio (double-click it, or File > Open from File). It holds:
 
     ServerStorage.JacGameBrain                     the runtime (roblox/JacGameBrain.luau)
-    ServerStorage.JacGameBrainTests                JacGameBrainParity (roblox/tests) and RunParity (a helper)
+    ServerStorage.JacGameBrainTests                JacGameBrainParity and JacGameBrainTickLoop (roblox/tests) and RunParity
     ServerStorage.JacGameBrainFixtures.<name>      the five fixtures as ModuleScripts that return JSON text in parts
     ServerStorage.JacGameBrainData                 RacingSpec and RacingModel (StringValues of JSON text)
     ServerStorage.JacGameBrainExamples             RacingBotsSample (roblox/examples)
@@ -83,7 +83,18 @@ local function getText(name: string): string
 end
 
 return function(yield: (() -> ())?)
-	return Parity.runAll(J, getText, yield or task.wait)
+	local lines, failed = Parity.runAll(J, getText, yield or task.wait)
+	-- a game's own tick loop on the public starter-match API (Match.observeAgent) must replay the same matches
+	local ctx = require(script.Parent.JacGameBrainTickLoop).run(J, J.jsonDecode(getText("sims")))
+	for _, f in ctx.failures do
+		print("FAIL tickloop: " .. f)
+	end
+	local line = string.format("TICKLOOP sims: %d checked, %d failed", ctx.checked, ctx.failed)
+	print(line)
+	table.insert(lines, line)
+	failed += ctx.failed
+	print(string.format("ALL DONE: %d failed", failed))
+	return lines, failed
 end
 '''
 
@@ -101,6 +112,7 @@ def main():
         item("ModuleScript", "JacGameBrain", source=read(ROBLOX / "JacGameBrain.luau")),
         item("Folder", "JacGameBrainTests", [
             item("ModuleScript", "JacGameBrainParity", source=read(ROBLOX / "tests" / "JacGameBrainParity.luau")),
+            item("ModuleScript", "JacGameBrainTickLoop", source=read(ROBLOX / "tests" / "JacGameBrainTickLoop.luau")),
             item("ModuleScript", "RunParity", source=RUN_PARITY),
         ]),
         item("Folder", "JacGameBrainFixtures", fixtures),

@@ -310,7 +310,7 @@ ParityResult ParityProfiles(const Value& F)
 
 // -- rosters.json: the General and specialists ------------------------------------------------------------------
 
-std::unique_ptr<Team> MakeTeam(const Value& F, const Value& Roster)
+std::unique_ptr<Team> MakeTeam(const Value& F, const Value& Roster, const Value& Budget = Value())
 {
 	TeamInputs In;
 	const Value& Models = F["models"];
@@ -323,7 +323,7 @@ std::unique_ptr<Team> MakeTeam(const Value& F, const Value& Roster)
 	{
 		In.Profiles[Profiles.Keys()[I]] = Profiles.At(I);
 	}
-	return std::make_unique<Team>(Roster, In);
+	return std::make_unique<Team>(Roster, In, Budget);
 }
 
 Value SlimStep(const Value& Out)
@@ -463,6 +463,144 @@ ParityResult ParityRosters(const Value& F)
 	{
 		C.Cmp(Value::StringList(CheckRoster(Invalid.At(I)["roster"])), Invalid.At(I)["problems"], "invalid " + std::to_string(I));
 	}
+	// each bad save changes one field of "save"; the refusal text must match and the team must be left as it was
+	const Value& Bad = F["restore_bad"];
+	for (size_t I = 0; I < Bad.Size(); ++I)
+	{
+		const Value& E = Bad.At(I);
+		const std::string Label = "restore bad '" + E["name"].Str() + "'";
+		C.Guard(Label, [&] {
+			Value Save = ParseJson(F["save"].Dump());
+			Value* Node = &Save;
+			const Value& Path = E["path"];
+			for (size_t K = 0; K + 1 < Path.Size() && Node; ++K)
+			{
+				Node = Node->Find(Path.At(K).Str());
+			}
+			if (!Node)
+			{
+				C.Ok(false, Label + ": the path is not in the save");
+				return;
+			}
+			const std::string Last = Path.At(Path.Size() - 1).Str();
+			if (E["remove"].Truthy())
+			{
+				Node->Erase(Last);
+			}
+			else
+			{
+				Node->Set(Last, E["value"]);
+			}
+			auto T = MakeTeam(F, F["roster"]);
+			const std::string Before = T->State().Dump();
+			std::string Got;
+			try
+			{
+				T->Restore(Save);
+			}
+			catch (const Error& Ex)
+			{
+				Got = Ex.what();
+			}
+			C.Cmp(Value(Got), E["problem"], Label);
+			C.Ok(T->State().Dump() == Before, Label + ": the refused save changed the team");
+		});
+	}
+	// the one amount rule: whole_units and counted against every listed amount (counted compared exactly)
+	const Value& Amounts = F["amounts"];
+	for (size_t I = 0; I < Amounts.Size(); ++I)
+	{
+		const Value& E = Amounts.At(I);
+		const double A = E["amount"].Num();
+		C.Ok(WholeUnits(A) == E["whole"].AsBool(), "amounts " + FormatNumber(A) + ": whole " + (WholeUnits(A) ? "true" : "false"));
+		const double Cn = Counted(A);
+		C.Ok(Cn == E["counted"].Num(), "amounts " + FormatNumber(A) + ": counted " + FormatNumber(Cn) + " vs " + FormatNumber(E["counted"].Num()));
+	}
+	// a bad explicit budget creates no team: the refusal text must match exactly (the core adds no prefix)
+	const Value& BudgetBad = F["budget_bad"];
+	for (size_t I = 0; I < BudgetBad.Size(); ++I)
+	{
+		const Value& E = BudgetBad.At(I);
+		std::string Got;
+		try
+		{
+			MakeTeam(F, F["roster"], E["budget"]);
+		}
+		catch (const Error& Ex)
+		{
+			Got = Ex.what();
+		}
+		C.Cmp(Value(Got), E["problem"], "budget_bad " + E["budget"].Dump());
+	}
+	C.Guard("budget of exactly 1000000000", [&] {
+		auto T = MakeTeam(F, F["roster"], Value::Integer(1000000000));
+		const Value W = T->State()["budget"];
+		C.Ok(W.IsIntLiteral() && W.Num() == 1000000000.0, "budget 1000000000 accepted and written: " + W.Dump());
+	});
+	// a team created with an explicit budget of 0 has no limit, and writes 0
+	C.Guard("budget_zero", [&] {
+		const Value& Bz = F["budget_zero"];
+		auto T = MakeTeam(F, F["roster"], Value::Integer(0));
+		const Value& St = F["steps"].At(0);
+		Value Out = T->Step(St["t"].Num(), St["obs"], St["requests"]);
+		C.Cmp(Value(static_cast<double>(Out["decisions"].Size())), Bz["decisions"], "budget_zero decisions");
+		C.Cmp(Value(static_cast<double>(Out["overdue"].Size())), Bz["overdue"], "budget_zero overdue");
+		const Value W = T->State()["budget"];
+		C.Cmp(W, Bz["state_budget"], "budget_zero state budget");
+		C.Ok(W.IsIntLiteral(), "budget_zero state budget is a whole number: " + W.Dump());
+	});
+	// a save's budget of 0 means no limit: it restores uncapped (the same as a roster without a budget) and is written back as 0
+	C.Guard("budget 0 restores as no limit", [&] {
+		Value Save = ParseJson(F["save"].Dump());
+		Save.Set("budget", Value::Integer(0));
+		auto Capped = MakeTeam(F, F["roster"]);
+		Capped->Restore(Save);
+		const Value Written = Capped->State()["budget"];
+		C.Ok(Written.IsIntLiteral() && Written.Num() == 0.0, "budget 0 restores as no limit: state() writes " + Written.Dump());
+		Value Open = ParseJson(F["roster"].Dump());
+		Open.Erase("budget");
+		auto Uncapped = MakeTeam(F, Open);
+		Uncapped->Restore(Save);
+		const Value& Steps = F["steps"];
+		for (size_t K = static_cast<size_t>(F["save_at"].Num()) + 1; K < Steps.Size(); ++K)
+		{
+			const Value& St = Steps.At(K);
+			Value A = SlimStep(Capped->Step(St["t"].Num(), St["obs"], St["requests"]));
+			Value B = SlimStep(Uncapped->Step(St["t"].Num(), St["obs"], St["requests"]));
+			C.Cmp(A, B, "budget 0 restores as no limit, step " + std::to_string(K));
+		}
+		const Value W2 = Uncapped->State()["budget"];
+		C.Ok(W2.IsIntLiteral() && W2.Num() == 0.0, "a team with no limit writes budget 0: " + W2.Dump());
+	});
+	// a due time that is a sum of fractions: every 0.1 s, the slot due at 0.1 + 0.2 decides at 0.3
+	C.Guard("due at 0.1 + 0.2", [&] {
+		Value Rv = ParseJson(F["roster"].Dump());
+		Rv.Erase("budget");
+		for (Value& S : Rv.Find("slots")->Elements())
+		{
+			S.Set("every", Value(0.1));
+		}
+		auto T = MakeTeam(F, Rv);
+		const Value& Obs = F["steps"].At(0)["obs"];
+		const Value NoRequests = Value::MakeArray();
+		for (double Tm : {0.0, 0.1, 0.2})
+		{
+			T->Step(Tm, Obs, NoRequests);
+		}
+		Value Out = T->Step(0.3, Obs, NoRequests);
+		StringList Decided, All;
+		for (const Value& D : Out["decisions"].Elements())
+		{
+			Decided.push_back(D["slot"].Str());
+		}
+		for (const Value& S : Rv["slots"].Elements())
+		{
+			All.push_back(S["slot"].Str());
+		}
+		std::sort(Decided.begin(), Decided.end());
+		std::sort(All.begin(), All.end());
+		C.Ok(Decided == All, "due at 0.1 + 0.2: decided at 0.3 [" + JoinStrings(Decided, ",") + "] of [" + JoinStrings(All, ",") + "]");
+	});
 	return R;
 }
 

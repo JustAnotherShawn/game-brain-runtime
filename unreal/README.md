@@ -142,7 +142,9 @@ UJacGameBrainLibrary::CheckReplay(TEXT("Saved/GameBrain/racing-s7.replay.json"),
 
 Agents are `{"kind": "brain", "difficulty", "seed", "profile"}` (profile: a preset name or a profile object), `{"kind": "fixed", "option"}`, `{"kind": "random", "seed"}` or `{"kind": "explorer", "seed", "switch", "every"}` (varied plans, the best training data). The training log is one JSON line per match in the trainer's format; add the file to a project in the Games screen to train or to read the Balance report. The replay holds every tick's inputs, choices, fizzles and state, and every decision with its receipt.
 
-To drive a starter yourself, a tick at a time (as the example actor does): **Create Starter Match**, then each tick read **Get Acting Sides**, **Observe** and **Get Allowed**, let the brains think, and call **Step** with a map of `"side:agent"` to option.
+To drive a starter yourself, a tick at a time (as the example actor does): **Create Starter Match**, then each tick, for each side in **Get Acting Sides** and each of its agents in order (agent 0 first), read **Observe Agent** (side, agent, the choices made so far this tick), then **Get Allowed**, let that agent's brain think, and add its pick to the choices map; when every acting side is done, call **Step** with that map of `"side:agent"` to option.
+
+**Observe Agent** gives each agent exactly what the match runner and the app give it. In a team starter (`team_features` true and more than one agent per side, such as sports) that includes `mate_<option>` for every option: how many teammates hold it, counting this tick's choice for teammates that act before this agent and the choice submitted last tick for teammates that act after it (the match remembers each seat's last submitted choice in **Step**). In other starters it returns the same as **Observe**, which still gives the side's observations only. Use **Observe Agent** for team starters: with **Observe** alone a team's brains miss their teammates' plans and play differently from the app.
 
 For a game with its own loop, **Create Match Log** writes the same trainer format: call **Row** whenever a team decides (team, time, option, features), then **Append To** with the winner (empty for a draw) and the match length.
 
@@ -193,7 +195,7 @@ PARITY parity.json: 10447 checked, 0 failed
 
 ## Upgrades from 1.x
 
-- `jac-game-brain/1` model files load unchanged. Without a personality, a brain behaves exactly as in 1.x: same openings, re-reads, forced changes, holds and receipt texts (the 1.x fixture `parity.json` replays with 0 failures).
+- `jac-game-brain/1` model files load unchanged. Without a personality, a brain plays as in 1.x: same openings, forced changes, holds and receipt texts (the 1.x fixture `parity.json`, regenerated with the rule below, replays with 0 failures). One timing rule is new in 2.0 and applies to every brain: a better plan held only by its commitment is looked at again when the commitment ends, where 1.x waited for its next scheduled look, and times are compared with a one-billionth-second tolerance. A 1.x bot can therefore change plan up to one look earlier.
 - A legacy style table (`rethink_every`, `commit`, `margin`, `opening`, `wildcard`, `temperature`, ...) still works through **Create Brain With Style**; it takes no personality.
 - Brain saves from 1.x (`current`, `last_switch`, `next_think`, `rng`, `story`) restore as before. A save that names an option the new model lacks opens afresh at the next think.
 - To opt in to 2.0, pass a personality (a preset is enough). Receipts then also carry `why`, `raw`, `utility`, `adjust`, `alternatives`, `profile` and `difficulty`, and **Get Last Check Json** says why the brain held.

@@ -195,8 +195,8 @@
   }
  ],
  "top_findings": [
-  "survivor reverses a decision 13.6 times per match (A to B and straight back)",
-  "baseline reverses a decision 2.6 times per match (A to B and straight back)",
+  "Average reversals per match for survivor: 13.6 (A to B and straight back)",
+  "Average reversals per match for baseline: 2.6 (A to B and straight back)",
   "aggressor has the best win rate but uses attack 100% of the time: predictable play a person may find dull or exploit"
  ],
  "note": "Measured by playing this tournament through Just Another Classifier (arena.start); rerun tournament.json to reproduce it exactly."

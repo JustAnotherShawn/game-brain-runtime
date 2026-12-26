@@ -1,8 +1,8 @@
 # Tutorial: a bot that explains its decisions, in Godot 4
 
 You will build a tiny two-car race in plain GDScript and give one car a Game Brain from Just Another Classifier.
-Every second the brain chooses the car's option (push, cruise, defend, overtake or pit) and shows its receipt on
-screen. Then you will switch personality and difficulty, write a match log for training, and swap in a model you
+Each second the game checks the bot's plan. The screen shows a receipt for its opening choice and each change.
+Then you will switch personality and difficulty, write a match log for training, and swap in a model you
 trained yourself.
 
 Read [the tutorials overview](README.md) first if the words option, feature, model, receipt, personality or
@@ -66,8 +66,8 @@ func features(me: Dictionary, other: Dictionary) -> Dictionary:
 Write `float(t) / LENGTH`, not `t / LENGTH`: both are whole numbers, and GDScript would divide them as whole
 numbers.
 
-**The allowed options** are the ones that make sense right now: defend only while leading, overtake only while
-behind, and pit only on worn tires.
+**Allowed options.** Defend is available when level or ahead. Overtake is available when behind.
+Pit becomes available when tire condition drops below 0.6.
 
 ```gdscript
 func allowed(me: Dictionary, other: Dictionary) -> Array:
@@ -116,7 +116,7 @@ if not brain.problems.is_empty():
 
 - `model` comes from `JacBrain.load_model(model_path)`.
 - `difficulty` is `"easy"`, `"normal"` or `"hard"`, and the profile is one of the six presets.
-- `seed` makes the race repeatable. The same seed gives the same decisions.
+- To repeat the race, use the same `seed` and keep the model, settings, inputs and timing unchanged.
 - `fallback` is your safe option for a moment when nothing is allowed.
 - `brain.problems` is empty when the brain is ready; otherwise it lists every problem by name.
 
@@ -156,9 +156,9 @@ RECEIPT t=21 changes to Push (rates it 42% against 30% for Overtake)
 RESULT seed=1 winner=rival length=27 bot=1.017 rival=1.022
 ```
 
-Read the receipts: the aggressor opens with Push, holds it through the rain (its last check reads
-`current_is_best`), changes to Overtake when it falls behind late in the race, and goes back to Push. It loses by a
-whisker. Press Enter to race again with the next seed.
+The Aggressor opens with Push. Rain starts at t=12. The bot switches to Overtake at t=18,
+while it is still raining, and returns to Push at t=21. It loses by a whisker.
+Press Enter to race again with the next seed.
 
 ## 6. Switch personality and difficulty
 
@@ -172,7 +172,7 @@ RECEIPT t=0 opens with Cruise (rates its chances at 43%)
 RESULT seed=1 winner=rival length=29 bot=0.989 rival=1.009
 ```
 
-Personality `rival`, difficulty `hard`: it looks again more often, defends its lead through the rain and wins.
+With `rival` on `hard`, the bot switches to Defend at t=12, Cruise at t=19 and Push at t=22. It wins.
 
 ```text
 RECEIPT t=0 opens with Overtake (rates its chances at 56%)
@@ -183,8 +183,8 @@ RECEIPT t=22 changes to Push (rates it 58% against 47% for Cruise)
 RESULT seed=1 winner=bot length=26 bot=1.032 rival=0.943
 ```
 
-The receipt at t=4 is a forced change: the bot passed the rival, so Overtake left the allowed list and the brain
-changed at once. Try `easy` too: an easy bot keeps its opening plan for the whole race.
+At t=4, Overtake leaves the allowed list when the bot catches the rival. The receipt explains
+why the bot had to switch. Try `easy` too. It keeps its opening plan only while that plan is allowed.
 
 ## 7. Write a match log for training
 

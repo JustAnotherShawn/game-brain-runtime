@@ -1,0 +1,16 @@
+{
+  "name": "jac-game-brain",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Just Another Classifier Game Brain for browsers and Node.js",
+  "exports": "./index.mjs",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node tests/run.mjs",
+    "start": "node serve.mjs"
+  }
+}

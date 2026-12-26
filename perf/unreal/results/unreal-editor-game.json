@@ -1,0 +1,185 @@
+{
+ "engine": "Unreal Engine",
+ "engine_version": "5.9.0-61469031+++UE5+Release-5.9",
+ "runtime_version": "2.0.0",
+ "build": "editor in game mode (UnrealEditor-Cmd -game, Development editor build, UE 5.9)",
+ "date": "2026-12-26T00:52:51.514Z",
+ "hardware": {
+  "cpu": "12th Gen Intel(R) Core(TM) i9-12900K",
+  "cores": 16,
+  "logical_processors": 24,
+  "ram_bytes": 137107681280,
+  "os": "10.0.26300.1.256.64bit"
+ },
+ "clock": "FPlatformTime::Cycles64 (QueryPerformanceCounter)",
+ "clock_resolution_us": 0.09999999999999999,
+ "model": {
+  "file": "starters/models/racing.json (jac-game-brain/2)",
+  "features": 7,
+  "options": 5
+ },
+ "init": {
+  "model_load_us": 37.89999755099416,
+  "model_load_p99_us": 66.20003841817379,
+  "brain_new_us": 2.6999623514711857,
+  "brain_new_p99_us": 6.099988240748644,
+  "brains_1000_ms": 2.766000048723072,
+  "note": "model_load_us: LoadModelFromString on the file's text, median of 1,000 after 100 warm-up loads; brains_1000_ms: median of 5 batches after 2 warm-up batches"
+ },
+ "preprocess": {
+  "observe_us": 1.300009898841381,
+  "observe_batch_mean_us": 1.4178200013702735,
+  "observe_p99_us": 2.6999623514711857,
+  "calls": 20000,
+  "features_per_observation": 6,
+  "note": "UJacStarterMatch::Observe(side) on the racing starter at seed 7, alternating sides"
+ },
+ "inference": {
+  "look_us": 1.300009898841381,
+  "look_p99_us": 2.800021320581436,
+  "wait_us": 0.600004568696022,
+  "wait_p99_us": 1.00000761449337,
+  "look_personality_us": 2.2999593056738377,
+  "look_personality_p99_us": 8.199946023523808,
+  "look_batch_mean_us": 1.3546130002941936,
+  "wait_batch_mean_us": 0.6911370001034811,
+  "calls_each": 100000,
+  "looks_counted": 100000,
+  "looks_counted_personality": 100000,
+  "wait_calls_never_looked": true,
+  "look_interval_s": 0.4666666666666667,
+  "note": "UJacBrain::Think, racing observation, no allowed list, plain brain at hard (look_personality_us: the strategist preset). A look is forced by calling Think with the clock at the brain's next look time (read from SaveState before each call); looks_counted is how many timed calls moved the next look time or changed the plan. A wait calls again at the moment of the last look. Per-call times use a clock of clock_resolution_us steps; the batch means time 100,000 calls in one loop (looks with the clock moved one interval per call)."
+ },
+ "memory": {
+  "bytes_per_brain": 0,
+  "model_bytes": 0,
+  "counter": "FPlatformMemory::GetStats().UsedVirtual (process private bytes, Windows PagefileUsage), before and after 1,000 live brains (after a warm-up batch) and 1,000 live loaded copies of the model, divided by 1,000"
+ },
+ "scheduling": {
+  "one_model_synchronous": {
+   "agents": 1000,
+   "models": 1,
+   "ticks": 600,
+   "look_interval_s": 0.4666666666666667,
+   "tick_mean_ms": 1.108580167541125,
+   "tick_max_ms": 5.176100006792694,
+   "tick_p99_ms": 2.1087000495754182,
+   "ticks_over_16_7_ms": 0,
+   "looks_busiest_tick": 1000,
+   "max_delay_s": 0.03333333333333499,
+   "looks_min": 120,
+   "looks_max": 121,
+   "looks_expected_min": 120,
+   "fair": true,
+   "within_one": true,
+   "due_checks": 12000,
+   "due_check_mismatches": 0
+  },
+  "one_model_staggered": {
+   "agents": 1000,
+   "models": 1,
+   "ticks": 600,
+   "look_interval_s": 0.4666666666666667,
+   "tick_mean_ms": 1.1187239989521913,
+   "tick_max_ms": 1.936200016643852,
+   "tick_p99_ms": 1.5358999953605235,
+   "ticks_over_16_7_ms": 0,
+   "looks_busiest_tick": 242,
+   "max_delay_s": 0.09993333333333337,
+   "looks_min": 119,
+   "looks_max": 121,
+   "looks_expected_min": 119,
+   "fair": true,
+   "within_one": false,
+   "due_checks": 12000,
+   "due_check_mismatches": 0
+  },
+  "three_models_synchronous": {
+   "agents": 1000,
+   "models": 3,
+   "ticks": 600,
+   "look_interval_s": 0.4666666666666667,
+   "tick_mean_ms": 0.9831366655028736,
+   "tick_max_ms": 4.783700045663863,
+   "tick_p99_ms": 2.0958000095561147,
+   "ticks_over_16_7_ms": 0,
+   "looks_busiest_tick": 1000,
+   "max_delay_s": 0.03333333333333499,
+   "looks_min": 120,
+   "looks_max": 121,
+   "looks_expected_min": 120,
+   "fair": true,
+   "within_one": true,
+   "due_checks": 12000,
+   "due_check_mismatches": 0
+  },
+  "three_models_staggered": {
+   "agents": 1000,
+   "models": 3,
+   "ticks": 600,
+   "look_interval_s": 0.4666666666666667,
+   "tick_mean_ms": 1.1420574999647215,
+   "tick_max_ms": 2.064000000245869,
+   "tick_p99_ms": 1.607299956958741,
+   "ticks_over_16_7_ms": 0,
+   "looks_busiest_tick": 245,
+   "max_delay_s": 0.09993333333333337,
+   "looks_min": 119,
+   "looks_max": 121,
+   "looks_expected_min": 119,
+   "fair": true,
+   "within_one": false,
+   "due_checks": 12000,
+   "due_check_mismatches": 0
+  },
+  "note": "Each tick asks every started brain to Think (as a game does each frame) and only those calls are timed. Plain brains at hard. Three models: the sample and two copies with every weight times 0.9 and 1.1, agents 334/333/333. Staggered: brain i of n makes its first call at i/n of one look interval. Due times are read from each brain's SaveState; due_checks compares every brain's save with them every 50 ticks. fair: no agent got fewer looks than 60 s divided by its look interval rounded up to whole ticks, rounded down, less one for a staggered start (looks_expected_min)."
+ },
+ "full_game": {
+  "match_ms": 0.43830001959577203,
+  "match_p99_ms": 0.5275000003166497,
+  "plays": 50,
+  "ticks": 22,
+  "ticks_per_second": 50193.92885332241,
+  "note": "UJacGameBrainLibrary::PlayMatch(racing, sample model, seed 7, two brains at hard, no recording), median of 50 after 5 warm-up plays"
+ },
+ "overload": {
+  "brains": 10000,
+  "repetitions": 21,
+  "tick_ms": 13.498099986463785,
+  "tick_p99_ms": 18.752400006633252,
+  "tick_max_ms": 18.752400006633252,
+  "fewest_looked": 10000,
+  "all_looked": true,
+  "note": "Each repetition: 10,000 fresh plain brains at hard open at time 0, then one tick at their latest next look time calls Think on all of them; only those calls are timed. A brain looked when its next look time moved or its plan changed. One warm-up repetition, then 21 timed."
+ },
+ "hardware_detail": {
+  "cpu": "12th Gen Intel(R) Core(TM) i9-12900K",
+  "cores": 16,
+  "logical": 24,
+  "max_mhz": 3200,
+  "ram_bytes": 137107681280,
+  "os": "Microsoft Windows 11 Pro",
+  "os_version": "10.0.26300",
+  "os_build": "26300"
+ },
+ "cpu_load_before": {
+  "samples_percent": [
+   15.0,
+   6.0,
+   8.0,
+   13.0,
+   14.0
+  ],
+  "average_percent": 11.2,
+  "waited_s": 11.7,
+  "threshold_percent": 20,
+  "quiet": true
+ },
+ "cpu_load_after": {
+  "samples_percent": [
+   17.0,
+   29.0,
+   16.0
+  ]
+ }
+}

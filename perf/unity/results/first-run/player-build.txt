@@ -1,0 +1,7 @@
+Unity 6000.7.1f1
+result Succeeded
+errors 0
+warnings 0
+options None (no Development flag: release build)
+backend Mono2x
+bytes 96202630

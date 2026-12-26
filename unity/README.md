@@ -109,7 +109,9 @@ string plan = brain.Current;                              // the option your gam
 
 Receipts in personality mode also carry `why`, `raw` (the model's estimates), `utility`, `adjust` (each lean and
 where it came from) and the top three `alternatives`. `brain.LastCheck` says why the bot held its plan when it did
-not change (for example `commitment_lock` or `margin_not_met`).
+not change (for example `commitment_lock` or `margin_not_met`). When a better plan is held only by the commitment,
+the bot looks again the moment the commitment ends (if that is before its next scheduled look), so how often you call
+`Think` does not delay the change. Times are compared with a tolerance of one billionth of a second.
 
 ### The component
 
@@ -132,7 +134,14 @@ JsonObject step = team.Step(now, observations, requests); // decisions, overdue,
 ```
 
 The commander's current option is a directive that leans its members toward or away from options (at most 0.25 of
-chance). Resource requests are granted in a fixed order and counted in millionths, so nothing is spent twice.
+chance). Resource requests are granted in a fixed order and counted in millionths, so nothing is spent twice. An
+amount is counted as `Team.Counted(v)` = floor(v * 1000000 + 0.5) / 1000000, and a grant reports that counted
+amount (what was taken from the budget). An amount that is not a whole number of millionths, allowing one step of
+floating-point noise (`Team.WholeUnits`: |v - Counted(v)| <= |v| * 2.5e-16, so 0.1 + 0.2 counts as 0.3), is refused
+(`invalid_amount`); a roster's `per_step` must be a whole number of millionths too. A budget of 0, given to the `Team`
+constructor or read from a save, means no limit. Budgets and `per_step` are at most 1000000000 (`Team.Limit`); the
+constructor's `budget` must be a whole number from 0 to 1000000000, or it throws `JacModelException` and no team is
+made.
 
 ### A starter game and self-play
 
@@ -147,6 +156,42 @@ JacReplay.Write(Path.Combine(dir, "racing-s3.replay.json"), record);
 
 SelfPlayResult batch = SelfPlay.Run(spec, loaded.Model, loaded.Tags, matches: 200, seed: 1, outDir: dir);
 ```
+
+### Your own tick loop over a starter
+
+`Sim.Play` runs a whole match. To drive a starter tick by tick from your own game loop and get the same decisions
+as the app, give each agent `StarterMatch.ObserveAgent(i, k, choices)`, not `Observe(i)`:
+
+```csharp
+var match = new StarterMatch(spec, seed: 3);
+while (!match.Over)
+{
+    var choices = new Dictionary<KeyValuePair<int, int>, string>();
+    foreach (int i in match.Acting())
+    {
+        var taken = new List<string>();                         // exclusive options teammates took this tick
+        for (int k = 0; k < match.AgentsPerSide; k++)           // agents choose in order k = 0, 1, ...
+        {
+            var allowed = match.Allowed(i, k, taken);
+            var features = match.ObserveAgent(i, k, choices);   // the side's observations + mate_<option>
+            var brain = brains[i * match.AgentsPerSide + k];
+            if (brain.Current == null) brain.Open(features, match.T, allowed); else brain.Think(features, match.T, allowed, true);
+            string pick = brain.Current != null && allowed.Contains(brain.Current) ? brain.Current : null;
+            if (pick == null) continue;
+            choices[new KeyValuePair<int, int>(i, k)] = pick;
+            if (Json.Truthy(((JsonObject)spec.GetObject("options")[pick]).Get("exclusive", false))) taken.Add(pick);
+        }
+    }
+    match.Step(choices);
+}
+```
+
+The rule for team starters (`team_features` with more than one agent per side, such as sports): each agent also
+sees one `mate_<option>` feature per option, counting the teammates on that option. A teammate that acts earlier in
+the same tick (j < k) counts with its choice this tick, which `ObserveAgent` reads from the `choices` you are
+collecting. A teammate that acts later (j > k) counts with the option it submitted the last time its side acted;
+`Step` remembers that, and before the first tick it is none. In other starters `ObserveAgent` returns the same as
+`Observe(i)`. The Starter Arena sample and `Sim.Play` both use it.
 
 ### Logging your own game for training
 
@@ -168,13 +213,18 @@ Train on the log in Just Another Classifier (Games screen), then load the new mo
   afresh at the next think.
 - **A team**: `JacAssets.SaveTeam(key, team)` and `JacAssets.LoadTeam(key, team)` (format `jac-game-team-state/1`).
   Set `team.Binding` to the versions of the models, personalities and memories you built the team from; a save made
-  with other versions, or for other slots, is refused.
+  with other versions, or for other slots, is refused. A save always records `budget` (0 means no limit) and every
+  slot's clocks, generator and receipts; a save with a missing or malformed field is refused whole, with the reason,
+  and the team is left exactly as it was.
 
 ## Upgrades from 1.x
 
 - Model files in `jac-game-brain/1` load unchanged; `jac-game-brain/2` files from the app load too.
-- A brain without a personality behaves exactly as in 1.x, including custom style tables
+- A brain without a personality plays as in 1.x, including custom style tables
   (`new Brain(model, styleJsonObject, seed)`) and the 1.x receipt texts.
+  One timing rule is new in 2.0 and applies to every brain: a better plan held only by its commitment is looked at
+  again when the commitment ends, where 1.x waited for its next scheduled look, and times are compared with a one-
+  billionth-second tolerance. A 1.x bot can therefore change plan up to one look earlier.
 - To opt into personalities, pass a profile: `new Brain(model, "normal", seed, profile: Personality.Preset("rival"))`.
   With a profile, the style argument must be a difficulty name.
 - Memory files keep the same shape (`{"matches", "traits"}`).

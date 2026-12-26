@@ -290,12 +290,8 @@ TMap<FString, double> UJacStarterMatch::Observe(int32 Side) const
 	return NumMap(Core->Observe(Side));
 }
 
-bool UJacStarterMatch::Step(const TMap<FString, FString>& Choices)
+static jacgb::Choices ToChoices(const TMap<FString, FString>& Choices)
 {
-	if (!Core)
-	{
-		return true;
-	}
 	jacgb::Choices Ch;
 	for (const TPair<FString, FString>& Kv : Choices)
 	{
@@ -305,6 +301,25 @@ bool UJacStarterMatch::Step(const TMap<FString, FString>& Choices)
 			Ch[jacgb::Seat(FCString::Atoi(*L), FCString::Atoi(*R))] = ToStd(Kv.Value);
 		}
 	}
+	return Ch;
+}
+
+TMap<FString, double> UJacStarterMatch::ObserveAgent(int32 Side, int32 Agent, const TMap<FString, FString>& ChosenThisTick) const
+{
+	if (!Core || Side < 0 || Side >= Core->N || Agent < 0 || Agent >= Core->Aps)
+	{
+		return TMap<FString, double>();
+	}
+	return NumMap(Core->ObserveAgent(Side, Agent, ToChoices(ChosenThisTick)));
+}
+
+bool UJacStarterMatch::Step(const TMap<FString, FString>& Choices)
+{
+	if (!Core)
+	{
+		return true;
+	}
+	jacgb::Choices Ch = ToChoices(Choices);
 	try
 	{
 		return Core->Step(Ch);

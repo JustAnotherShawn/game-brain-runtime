@@ -75,7 +75,7 @@ weights will differ from the sample model's, which came from 2,000 matches. Use 
 Baseline: two seats: an even contest gives each side half the wins. Best score share: **strategist**.
 
 Findings from that run:
-- baseline reverses a decision 4.9 times per match (A to B and straight back)
+- Average reversals per match for baseline: 4.9 (A to B and straight back)
 - baseline scores 0.0 of 24 against aggressor (0%, 95% interval 0% to 14%; wins plus shared draws)
 - baseline scores 0.0 of 24 against gambler (0%, 95% interval 0% to 14%; wins plus shared draws)
 

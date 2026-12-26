@@ -1,0 +1,332 @@
+--!nonstrict
+-- Game Brain performance protocol (perf/PROTOCOL.md) for the Roblox runtime, through its public API only.
+--
+-- One script, two ways to run it (see perf/roblox/README.md):
+--   Lune:   lune run perf/roblox/perf.luau <label>          (from the repository root; writes perf/roblox/results/)
+--   Studio: a ModuleScript in ServerStorage next to ServerStorage.JacGameBrain and ServerStorage.PerfData
+--           (StringValues RacingModel and RacingSpec); during a playtest, on the Server data model:
+--           print(require(game.ServerStorage.Perf)({ label = "studio-run1" }))   -- returns the JSON text
+--
+-- Every brain is made the way a game makes one: JacGameBrain.Brain.new(model, "hard", { seed, profile, tags }).
+-- Times come from os.clock. Memory comes from the Luau heap counter (gcinfo(), kilobytes).
+
+local IS_LUNE = game == nil
+
+local J, modelText, specText, collect, pause, writeOut
+if IS_LUNE then
+	local fs = require("@lune/fs")
+	J = require("../../roblox/JacGameBrain")
+	modelText = fs.readFile("starters/models/racing.json")
+	specText = fs.readFile("starters/racing.json")
+	collect = function()
+		-- Lune, like Roblox, does not let a script force a collection (collectgarbage only counts)
+		require("@lune/task").wait(3)
+	end
+	pause = function() end
+	writeOut = function(label, text)
+		if not fs.isDir("perf/roblox/results") then
+			fs.writeDir("perf/roblox/results")
+		end
+		fs.writeFile("perf/roblox/results/" .. label .. ".json", text)
+	end
+else
+	local SS = game:GetService("ServerStorage")
+	J = require(SS:WaitForChild("JacGameBrain"))
+	modelText = SS.PerfData.RacingModel.Value
+	specText = SS.PerfData.RacingSpec.Value
+	collect = function()
+		-- Roblox does not let a script force a collection: give the incremental collector time to catch up
+		task.wait(3)
+	end
+	pause = function()
+		task.wait()
+	end
+	writeOut = function() end
+end
+
+local clock = os.clock
+local PROFILE = "strategist" -- a personality brain, so brain.lastCheck says whether each think call looked
+
+local function median(t)
+	table.sort(t)
+	local n = #t
+	if n % 2 == 1 then
+		return t[(n + 1) // 2]
+	end
+	return (t[n // 2] + t[n // 2 + 1]) / 2
+end
+
+local function p99(t)
+	table.sort(t)
+	return t[math.max(1, math.ceil(#t * 0.99))]
+end
+
+local function round(v, places)
+	local m = 10 ^ (places or 3)
+	return math.floor(v * m + 0.5) / m
+end
+
+local function run(opts)
+	opts = opts or {}
+	local out = { engine = if IS_LUNE then "Lune (standalone Luau)" else "Roblox Studio", runtime_version = J.VERSION,
+		engine_version = opts.engine_version or (if IS_LUNE then "unknown" else version()),
+		build = if IS_LUNE then "interpreter: Lune runs the Luau VM outside Roblox (not a Roblox server)"
+			else "editor: Studio playtest, Server data model (a local test server on this PC); a live Roblox server's hardware differs",
+		hardware = opts.hardware or "not given", cpu_load_before_percent = opts.cpu_load_before_percent,
+		date = os.date("!%Y-%m-%dT%H:%M:%SZ"), label = opts.label }
+	local file = J.jsonDecode(modelText)
+	local model, tags = file.model, file.provenance.tags
+	local spec = J.jsonDecode(specText)
+	out.model = { features = #model.features, options = 0, name = "starters/models/racing.json (the Racing sample model)" }
+	for _ in model.options do
+		out.model.options += 1
+	end
+	local function newBrain(seed, m)
+		return J.Brain.new(m or model, "hard", { seed = seed, profile = J.Personality.preset(PROFILE), tags = tags })
+	end
+	local match = J.Match.new(spec, 7)
+	local features = match:observeAgent(0, 0, {})
+	local allowed = match:allowed(0, 0, {})
+
+	-- 1. init --------------------------------------------------------------------------------------------------
+	for _ = 1, 50 do
+		J.jsonDecode(modelText)
+	end
+	local loads = {}
+	for _ = 1, 500 do
+		local t0 = clock()
+		local f = J.jsonDecode(modelText)
+		loads[#loads + 1] = (clock() - t0) * 1e6
+		assert(f.model ~= nil)
+	end
+	for i = 1, 200 do
+		newBrain(i)
+	end
+	local news = {}
+	for i = 1, 1000 do
+		local t0 = clock()
+		local b = newBrain(i)
+		news[#news + 1] = (clock() - t0) * 1e6
+		assert(b ~= nil)
+	end
+	local batches = {}
+	for rep = 1, 7 do
+		local t0 = clock()
+		local keep = table.create(1000)
+		for i = 1, 1000 do
+			keep[i] = newBrain(rep * 1000 + i)
+		end
+		batches[#batches + 1] = (clock() - t0) * 1000
+	end
+	out.init = { model_load_us = round(median(loads)), model_load_p99_us = round(p99(loads)), brain_new_us = round(median(news)),
+		brain_new_p99_us = round(p99(news)), brains_1000_ms = round(median(batches)), note = "model_load_us: JSON text to model table (jsonDecode), median of 500; brains_1000_ms: median of 7 batches" }
+	pause()
+
+	-- 2. preprocess ------------------------------------------------------------------------------------------
+	for _ = 1, 2000 do
+		match:observeAgent(0, 0, {})
+	end
+	local obs = table.create(20000)
+	for i = 1, 20000 do
+		local t0 = clock()
+		local f = match:observeAgent(0, 0, {})
+		obs[i] = (clock() - t0) * 1e6
+		assert(f ~= nil)
+	end
+	out.preprocess = { observe_us = round(median(obs)), observe_p99_us = round(p99(obs)), calls = 20000,
+		note = "Match:observeAgent(0, 0, choices) on the Racing starter, seed 7 (the starter's observations)" }
+	pause()
+
+	-- 3. inference -------------------------------------------------------------------------------------------
+	local N = 100000
+	local b = newBrain(11)
+	b:open(features, 0, allowed)
+	local now = 0
+	for _ = 1, 5000 do
+		now += 1000
+		b:think(features, now, allowed, true)
+	end
+	local looks, looked = table.create(N), 0
+	for i = 1, N do
+		now += 1000 -- past the next look and past any commitment, so every call really looks
+		local t0 = clock()
+		b:think(features, now, allowed, true)
+		looks[i] = (clock() - t0) * 1e6
+		if b.lastCheck.t == now and b.lastCheck.why ~= "waiting" then
+			looked += 1
+		end
+	end
+	local waits, waited = table.create(N), 0
+	for _ = 1, 5000 do
+		b:think(features, now, allowed, true)
+	end
+	for i = 1, N do
+		local t0 = clock()
+		b:think(features, now, allowed, true) -- the same moment again: the next look is not due yet
+		waits[i] = (clock() - t0) * 1e6
+		if b.lastCheck.why == "waiting" then
+			waited += 1
+		end
+	end
+	out.inference = { look_us = round(median(looks)), look_p99_us = round(p99(looks)), wait_us = round(median(waits)),
+		wait_p99_us = round(p99(waits)), calls_each = N, looked_calls = looked, waiting_calls = waited,
+		how_forced = "each look call moves the game clock 1000 s past the previous call, past the next look and any commitment; each wait call repeats the same clock time, so the brain answers 'waiting'",
+		profile = PROFILE }
+	pause()
+
+	-- 4. memory ----------------------------------------------------------------------------------------------
+	local perBrain, perModel = {}, {}
+	collect()
+	for rep = 1, 9 do
+		local before = gcinfo()
+		local keep = table.create(1000)
+		for i = 1, 1000 do
+			keep[i] = newBrain(i)
+		end
+		local after = gcinfo()
+		perBrain[#perBrain + 1] = (after - before) * 1024 / 1000
+		keep = nil
+		before = gcinfo()
+		local models = table.create(100)
+		for i = 1, 100 do
+			models[i] = J.jsonDecode(modelText).model
+		end
+		after = gcinfo()
+		perModel[#perModel + 1] = (after - before) * 1024 / 100
+		models = nil
+		if rep % 3 == 0 then
+			collect()
+		end
+	end
+	collect()
+	local before10k = gcinfo()
+	local keep10k = table.create(10000)
+	for i = 1, 10000 do
+		keep10k[i] = newBrain(i)
+	end
+	local per10k = (gcinfo() - before10k) * 1024 / 10000
+	keep10k = nil
+	out.memory = { bytes_per_brain = math.floor(median(perBrain) + 0.5), model_bytes = math.floor(median(perModel) + 0.5),
+		bytes_per_brain_from_10000 = math.floor(per10k + 0.5),
+		counter = "gcinfo() (Luau heap, KB) just before and just after making the objects, which stay alive; a script cannot force a collection here, so the growth can include short-lived garbage made while building them, and the collector can also free older garbage in between, so single samples are noisy: median of 9 samples of 1,000 brains, plus one sample of 10,000 brains",
+		samples_bytes_per_brain = perBrain }
+	pause()
+
+	-- 5. scheduling ------------------------------------------------------------------------------------------
+	-- the look interval of this brain (hard difficulty, the model's pace, the personality), read from lastCheck
+	local probe = newBrain(1)
+	probe:open(features, 0, allowed)
+	probe:think(features, 1e-6, allowed, true)
+	local interval = probe.lastCheck.next_think
+	local function schedule(models, staggered)
+		local n = 1000
+		local brains = table.create(n)
+		local due, count = table.create(n, 0), table.create(n, 0)
+		for i = 1, n do
+			local m = models[(i - 1) % #models + 1]
+			local br = newBrain(1000 + i, m)
+			local start = if staggered then -interval * (i - 1) / n else 0
+			br:open(features, start, allowed)
+			brains[i] = br
+			due[i] = start + interval
+		end
+		local tickTimes, busiest, maxDelay = table.create(600), 0, 0
+		for k = 1, 600 do
+			local t = k * 0.1
+			local looksThisTick = 0
+			local t0 = clock()
+			for i = 1, n do
+				brains[i]:think(features, t, allowed, true)
+			end
+			tickTimes[k] = (clock() - t0) * 1000
+			for i = 1, n do
+				local c = brains[i].lastCheck
+				if c.t == t and c.why ~= "waiting" then
+					looksThisTick += 1
+					count[i] += 1
+					maxDelay = math.max(maxDelay, t - due[i])
+					due[i] = t + interval
+				elseif c.why == "waiting" and c.next_think then
+					due[i] = c.next_think
+				end
+			end
+			busiest = math.max(busiest, looksThisTick)
+		end
+		local lo, hi, sum, worst = math.huge, -math.huge, 0, 0
+		for i = 1, n do
+			lo, hi = math.min(lo, count[i]), math.max(hi, count[i])
+		end
+		for _, v in tickTimes do
+			sum += v
+			worst = math.max(worst, v)
+		end
+		return { tick_mean_ms = round(sum / #tickTimes), tick_max_ms = round(worst), looks_busiest_tick = busiest,
+			max_delay_s = round(maxDelay, 6), fair = (hi - lo) <= 1, looks_per_agent_min = lo, looks_per_agent_max = hi }
+	end
+	local three = { J.jsonDecode(modelText).model, J.jsonDecode(modelText).model, J.jsonDecode(modelText).model }
+	out.scheduling = { look_interval_s = round(interval, 6), ticks = 600, tick_s = 0.1, agents = 1000,
+		note = "every agent thinks every tick with the same observation (preprocess is measured above); a look is counted from brain.lastCheck; three models = three separately loaded copies of the sample model (334, 333, 333 agents)" }
+	out.scheduling.one_model_synchronous = schedule({ model }, false)
+	pause()
+	out.scheduling.one_model_staggered = schedule({ model }, true)
+	pause()
+	out.scheduling.three_models_synchronous = schedule(three, false)
+	pause()
+	out.scheduling.three_models_staggered = schedule(three, true)
+	pause()
+
+	-- 6. full_game -------------------------------------------------------------------------------------------
+	local seats = {
+		{ { kind = "brain", model = model, tags = tags, difficulty = "hard", seed = 1 } },
+		{ { kind = "brain", model = model, tags = tags, difficulty = "hard", seed = 2 } },
+	}
+	for _ = 1, 5 do
+		J.play(spec, 7, seats)
+	end
+	local plays, ticks = {}, 0
+	for _ = 1, 30 do
+		local t0 = clock()
+		local rec = J.play(spec, 7, seats)
+		plays[#plays + 1] = (clock() - t0) * 1000
+		ticks = rec.ticks_played
+	end
+	local mm = median(plays)
+	out.full_game = { match_ms = round(mm, 4), match_p99_ms = round(p99(plays), 4), plays = 30, ticks = ticks,
+		ticks_per_second = math.floor(ticks / (mm / 1000) + 0.5), note = "JacGameBrain.play (the runtime's own runner), Racing, seed 7, both seats the sample model on hard" }
+	pause()
+
+	-- 7. overload --------------------------------------------------------------------------------------------
+	local many = table.create(10000)
+	for i = 1, 10000 do
+		local br = newBrain(50000 + i)
+		br:open(features, 0, allowed)
+		many[i] = br
+	end
+	local tOver = 1000
+	local t0 = clock()
+	for i = 1, 10000 do
+		many[i]:think(features, tOver, allowed, true)
+	end
+	local tickMs = (clock() - t0) * 1000
+	local all = true
+	for i = 1, 10000 do
+		local c = many[i].lastCheck
+		if not (c.t == tOver and c.why ~= "waiting") then
+			all = false
+		end
+	end
+	out.overload = { brains = 10000, tick_ms = round(tickMs), all_looked = all }
+	local text = J.jsonEncode(out)
+	writeOut(opts.label or "run", text)
+	return text
+end
+
+if IS_LUNE then
+	local process = require("@lune/process")
+	local label = process.args[1] or "lune-run"
+	local env = process.env
+	print(run({ label = label, engine_version = env.PERF_ENGINE_VERSION, hardware = env.PERF_HARDWARE,
+		cpu_load_before_percent = tonumber(env.PERF_CPU_LOAD or "") }))
+	return nil
+end
+return run

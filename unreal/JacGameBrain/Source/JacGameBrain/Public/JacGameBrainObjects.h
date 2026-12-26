@@ -168,6 +168,17 @@ public:
 	TMap<FString, double> Observe(int32 Side) const;
 
 	/**
+	 * What agent Agent of side Side sees, exactly as the match runner (and the app) gives it: the side's observations
+	 * and, in a team starter (team_features, more than one agent per side), mate_<option> for every option, the number
+	 * of teammates holding it: this tick's choice for teammates that act before Agent, the choice submitted last tick
+	 * for teammates that act after it. ChosenThisTick is the map of "side:agent" to option built so far this tick (the
+	 * map you then give to Step). Call it for each agent in order (agent 0 first), before GetAllowed. In a starter
+	 * without team features it returns the same as Observe. The side's observations are evaluated once per tick.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Game Brain|Starter")
+	TMap<FString, double> ObserveAgent(int32 Side, int32 Agent, const TMap<FString, FString>& ChosenThisTick) const;
+
+	/**
 	 * One tick. Choices maps "side:agent" (for example "0:0") to an option. A choice that is not allowed is refused
 	 * and logged. Returns true when the match is over.
 	 */

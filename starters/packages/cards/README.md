@@ -75,7 +75,7 @@ weights will differ from the sample model's, which came from 2,000 matches. Use 
 Baseline: 3 seats: equal entrants would each win about 1 in 3. Best score share: **careful**.
 
 Findings from that run:
-- baseline reverses a decision 3.2 times per match (A to B and straight back)
+- Average reversals per match for baseline: 3.2 (A to B and straight back)
 - seat 0 won 89 of 210 decided matches; equal seats would be near 33%
 - seat 1 won 46 of 210 decided matches; equal seats would be near 33%
 

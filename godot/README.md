@@ -88,8 +88,10 @@ Settings combine in a fixed order: (1) the difficulty preset, scaled by pace; (2
 `commit`), never pace-scaled, and `memory_mode` (`"auto"`, `"on"`, `"off"`); (4) bounds. `fallback` names your
 game's safe option for moments when nothing is allowed (the bot reports it and keeps its plan for later).
 
-Without a personality a brain behaves exactly as in 1.x (plain jac-game-brain/1 mode), and a style Dictionary still
-works there.
+Without a personality a brain plays in plain jac-game-brain/1 mode, as in 1.x, and a style Dictionary still works
+there. One timing rule is new in 2.0 and applies to every brain: a better plan held only by its commitment is looked at
+again when the commitment ends, where 1.x waited for its next scheduled look, and times are compared with a one-
+billionth-second tolerance. A 1.x bot can therefore change plan up to one look earlier.
 
 ## Usage examples
 
@@ -178,6 +180,40 @@ func _on_tick() -> void:
 personality, a rival bot you can take over with the buttons or keys 1 to 5, the bots' receipts on screen, and a
 replay and training log saved at the finish.
 
+### Team starters in your own loop
+
+In a team starter (`agents_per_side` above 1, such as sports) each agent sees more than its side's features: with
+`team_features` on, it also sees `mate_<option>` for every option, the number of its teammates holding that option.
+`game.observe(i)` gives only the side's features; give each agent `game.observe_agent(i, k, choices)` instead. It
+applies the match runner's rule (JacSim and the app play by the same rule): a teammate that acts earlier in the tick
+(lower agent index) counts with the choice it made this tick, from the `choices` you are building; a teammate that
+acts later counts with the option the game accepted at its last turn (before any fizzle). So observe agents 0, 1, ...
+in order and add each agent's choice before observing the next. Exclusive options a teammate took this tick are
+passed to `allowed` as `taken`:
+
+```gdscript
+var choices := {}
+for i in game.acting():
+	var taken := []
+	for k in game.agents_per_side:
+		var feats := game.observe_agent(i, k, choices)   # side features + mate_<option>
+		var allowed := game.allowed(i, k, taken)
+		var b: JacBrain = brains[i][k]
+		if b.current == null:
+			b.open(feats, game.t, allowed)
+		else:
+			b.think(feats, game.t, allowed)
+		if b.current in allowed:
+			choices["%d:%d" % [i, k]] = b.current
+			if spec["options"][b.current].get("exclusive", false):
+				taken.append(b.current)
+game.step(choices)
+```
+
+A loop written this way plays exactly the match JacSim.play gives for the same seats and seed;
+`examples/starter_team_loop.gd` plays one and checks it (`-- --seed 4`), and `tests/team_loop_test.gd` replays the
+reference sports matches through this loop with every feature, choice and receipt compared.
+
 ### Self-play and training logs
 
 ```gdscript
@@ -249,7 +285,8 @@ What changed in 2.0:
 
 - `JacBrain.new` takes four more optional arguments after the 1.x ones: `profile`, `tags`, `fallback`, `trace`.
   `JacBrain.create(model, options)` is a shorter way to pass them. With no profile a brain is the 1.x brain: the
-  same decisions, receipts and saves (the 1.x parity fixture still passes unchanged).
+  same openings, forced changes, holds, receipts and saves, with the one timing rule described under "Choosing a
+  model and a personality" (the 1.x parity fixture, regenerated with that rule, passes).
 - New brain properties: `profile`, `difficulty`, `tags`, `fallback`, `trace`, `last_check` (null in plain mode),
   `set_extra()` for outside leans, and `JacBrain.VERSION` (`"2.0.0"`).
 - `JacBrain.load_model` also reads the jac-game-brain/2 files the app saves (it returns the model inside).
@@ -283,6 +320,7 @@ act. Check `brain.problems`, `team.problems` or `game.problems` (empty when read
 | `JacBrain: feature X is not a finite number` | A feature divided by zero (NaN or infinity). | Guard the division; the brain refuses the features and keeps its clock. |
 | `JacBrain: no decision (no options allowed ...)` | Plain mode was given an empty `allowed` list for its opening. | Use a personality (it reports `no_option` and your `fallback`), or wait for options. |
 | `JacRoster: unusable roster: ...` | The roster has a duplicate slot, a missing member, a command cycle or a bad budget. | The message names the slot or group to fix. |
+| `JacRoster: budget must be a whole number from 0 to 1000000000 (0 means no limit)` | `JacRoster.new` was given a negative, fractional or too large budget (the team is not built; the text is in `team.problems`). | Pass a whole number from 0 to 1000000000; 0 means no limit. |
 | `JacRoster: incompatible save: ...` | The save is from another team (other slots or binding). | Start the team fresh, or load the save made for this roster. |
 | `JacStarter: ...` (for example `var "x" is not in state`) | The starter specification has an undeclared name or a bad expression. | Fix the named option, effect or observation. |
 | `JacSim: seat 0:0: the model's option X is not an option of Y` | The model was trained for another game. | Use a model trained on this starter. |
@@ -295,11 +333,13 @@ act. Check `brain.problems`, `team.problems` or `game.problems` (empty when read
 | Path | What it is |
 | --- | --- |
 | `examples/starter_race/race.tscn` | The playable race (also the project's main scene, through `examples/boot.tscn`). |
+| `examples/starter_team_loop.gd` | A team starter (sports) in your own tick-by-tick loop with `observe_agent`, checked against JacSim. |
 | `examples/starter_selfplay.gd` | Self-play session: training log plus replay. |
 | `examples/starter_runner.gd`, `examples/skirmish_runner.gd` | Runners for `jac_autoplay.gd`. |
 | `examples/adapter/racing_adapter.cmd` | Adapter wrapper (set `GODOT` or edit the path). |
 | `tests/parity_all.gd`, `tests/parity_runner.gd` | Replays all five reference fixtures (prints `PARITY <fixture>: <n> checked, <failed> failed`). |
 | `tests/parity_test.gd`, `tests/match_log_test.gd`, `tests/team_log_test.gd` | The 1.x parity check and the log writer checks. |
+| `tests/team_save_test.gd`, `tests/team_loop_test.gd` | Team saves (bad saves refused, nothing changed) and a team starter in a tick-by-tick loop against the reference matches. |
 | `export_presets.cfg` | A Windows export preset (export templates must be installed first). |
 
 Replay the reference fixtures from the repository root:

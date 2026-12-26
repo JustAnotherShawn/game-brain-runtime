@@ -29,7 +29,7 @@ func _init() -> void:
 	check(not bad.row("a", NAN, "ok", {}), "NaN time refused")
 	check(not bad.set_tags("A", {"s": "n"}) and not bad.set_tags("a", {"s": ""}), "unknown team and empty tag refused")
 	check(JacMatchLog.tag_text(1.0) == "1" and JacMatchLog.tag_text(2.5) == "" and JacMatchLog.tag_text(1e15) == "", "numeric tags written like Luau")
-	check(JacMatchLog.tag_text(-9223372036854775807 - 1) == "" and JacMatchLog.tag_text(-999999999999999) == "-999999999999999" and JacMatchLog.tag_text(-1000000000000000) == "", "both integer bounds refused like Luau (Astra bug 105)")
+	check(JacMatchLog.tag_text(-9223372036854775807 - 1) == "" and JacMatchLog.tag_text(-999999999999999) == "-999999999999999" and JacMatchLog.tag_text(-1000000000000000) == "", "both integer bounds refused like Luau")
 	check(bad.row("a", 5.0, "ok", {}) and not bad.row("a", 4.0, "ok", {}), "time order refused")
 	check(bad.append_to(out + ".bad", "A", 10.0) == ERR_INVALID_PARAMETER and not FileAccess.file_exists(out + ".bad"), "unknown winner writes nothing")
 	check(bad.finish("a", 1.0) == "", "short length refused")

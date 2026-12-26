@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'self';connect-src 'self';img-src data:;base-uri 'none';form-action 'none'">
+<title>Last Lap · Just Another Classifier</title>
+<style>
+*{box-sizing:border-box} :root{color-scheme:dark;--bg:#0e171b;--tile:#172428;--ink:#f2f6f6;--dim:#aec0c4;--line:#34494c;--mint:#84ebd4;--amber:#ffbf79;--mono:ui-monospace,Consolas,monospace}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}main{max-width:1180px;margin:auto;padding:20px 28px}header,.row,.controls,.metrics,.option,.header{display:flex;align-items:center;gap:12px;justify-content:space-between}
+header{padding-bottom:14px;border-bottom:1px solid var(--line)}.label,small,.pill,th{font:600 12px/1.35 var(--mono);text-transform:uppercase;letter-spacing:.085em;color:var(--dim)}.brand{display:flex;align-items:center;gap:12px;font-size:15px;font-weight:600}.brand svg{width:24px}h1,h2,p{margin:0}h1{font-size:clamp(35px,5vw,62px);line-height:1.05;font-weight:820;font-style:italic;letter-spacing:-.06em;text-transform:uppercase}h2{font-size:22px;line-height:1.22;letter-spacing:-.03em}.title{display:flex;align-items:end;justify-content:space-between;gap:16px;margin:18px 0}.title p{color:var(--dim);margin-top:8px;font-size:15px}
+.controls{justify-content:flex-start;gap:9px;flex-wrap:wrap}.controls label{font:12px var(--mono);color:var(--dim);display:grid;gap:6px}select,input,button{border:1px solid #4c6268;border-radius:7px;background:#233339;padding:10px;color:var(--ink);font:600 14px/1.3 system-ui,sans-serif;min-height:41px}input{max-width:82px}button,select{cursor:pointer}button.primary{background:var(--mint);border-color:var(--mint);color:#102b28}button:hover:enabled{filter:brightness(1.15)}button:disabled{opacity:.4;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:3px}.board{display:grid;grid-template-columns:1.78fr 1fr;gap:16px}.tile{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--tile);min-width:0}.aside{padding:22px;display:flex;flex-direction:column;gap:14px}#track{display:block;width:100%;background:#183c33}.metrics{padding:13px 17px;border-bottom:1px solid var(--line);font:600 14px var(--mono);flex-wrap:wrap}.team{display:flex;align-items:center;gap:8px}.dot{height:10px;width:10px;border-radius:50%;background:var(--mint)}.gold .dot{background:var(--amber)}.gold{color:var(--amber)}.mint{color:var(--mint)}.pill{border:1px solid var(--line);border-radius:10px;padding:4px 7px}#weather{color:#def0ed}
+#steps{padding:16px 18px}#moves{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:9px 0 10px}#moves button{padding:13px 3px}.banner{font-size:14px;color:var(--dim);min-height:21px}.small{font-size:13px;color:var(--dim)}.aside .label{color:var(--amber)}.explain{font-size:15px;min-height:68px}#why{border-top:1px solid var(--line);padding-top:13px}.text{font-size:14px;color:var(--dim)}table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:right;padding:8px 0;border-bottom:1px solid var(--line)}th{text-transform:none;letter-spacing:0}td:nth-child(n+2){font:14px var(--mono)}td:first-child,th:first-child{text-align:left}tr.highlight{color:var(--amber)}.trail{border-top:1px solid var(--line);margin-top:auto;padding-top:12px}#events{max-height:145px;overflow:auto;display:grid;gap:5px;margin-top:8px}#events button{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:500;text-align:left;min-height:34px;padding:6px 8px}#events button[aria-current=true]{border-color:var(--amber)}
+.playbar{margin:15px 0 8px;padding:12px 15px;display:flex;gap:13px;align-items:center;flex-wrap:wrap}.playbar input{max-width:none;min-height:25px;accent-color:var(--mint);flex:1;min-width:115px;padding:0}.playbar button{min-height:33px;padding:7px 10px;font-size:13px}footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:10px 0 0}.quiet{opacity:.85}#notice{color:var(--amber);font-size:14px}#notice:empty{display:none}
+@media(max-width:880px){.board{grid-template-columns:1fr}.title{display:grid;gap:13px}.aside{gap:10px}.explain{min-height:0}.controls{align-items:end}.playbar{gap:8px}.aside{padding:18px}.title p{font-size:14px}main{padding:16px}.header{align-items:flex-start}}
+@media(max-width:525px){main{padding:12px}.brand{font-size:13px}.brand svg{width:18px}.pill,.label,small{font-size:10.5px}.metrics{font-size:12px;gap:9px;padding:12px}.controls{gap:7px}select,input,button{font-size:13px;padding:8px}.controls label{flex:1}input{max-width:65px}#moves{grid-template-columns:repeat(3,1fr)}#steps{padding:12px}.header{gap:7px}.playbar input{flex-basis:60%}.aside #events{max-height:128px}}
+</style></head>
+<body><main>
+<header><div class="brand"><svg viewBox="0 0 24 26" fill="none" stroke="#e2f2ef" stroke-width="1.8" aria-hidden="true"><path d="M3 2h18v22l-4-3-5 3-5-3-4 3zM7 13h10M7 8h5"/><circle cx="16.5" cy="8" r="2" fill="#84ebd4" stroke="none"/></svg>Just Another Classifier</div><span class="pill">JavaScript · Local demo</span></header>
+<div class="title"><div><h1>Last Lap<span class="mint">.</span></h1><p>Race the bot. Choose a move each second or let your driver take over.</p></div>
+<div class="controls">
+<label>Opponent<select id="profile" aria-label="Opponent personality"></select></label>
+<label>Difficulty<select id="level"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label>
+<label>Seed<input type="number" value="7" id="seed" min="1" max="9999999"></label>
+<button id="reset" style="align-self:end">Restart</button>
+</div></div><p id="notice" role="alert"></p>
+<div class="board">
+<div class="tile">
+<div class="metrics"><span class="team mint"><span class="dot"></span>You <span id="p0">0%</span></span><span class="team gold"><span class="dot"></span>Bot <span id="p1">0%</span></span><span id="weather">Dry</span><span id="time">0 s</span></div>
+<svg id="track" viewBox="0 0 760 420" role="img" aria-label="Race circuit with cyan player and orange opponent">
+<defs>
+<pattern id="grass" width="66" height="66" patternUnits="userSpaceOnUse" patternTransform="rotate(32)"><rect width="66" height="66" fill="#1a4039"/><rect width="33" height="66" fill="#1d463b"/></pattern>
+<pattern id="grid" width="9" height="9" patternUnits="userSpaceOnUse"><rect width="9" height="9" fill="#f2f8eb"/><path d="M0 0h4.5v4.5H0zM4.5 4.5H9V9H4.5z" fill="#18222b"/></pattern>
+<pattern id="rain" width="58" height="65" patternUnits="userSpaceOnUse" patternTransform="rotate(24)"><path d="M4 8v14m32 8v20" stroke="#c1e9f5" opacity=".33" stroke-width="2"/></pattern>
+<path id="circuit" d="M370 341 H173 C48 341 43 225 98 169 L164 100 C209 52 281 52 327 98 L377 142 C410 171 470 168 493 128 L504 107 C544 36 642 50 669 124 C695 193 710 269 647 313 C610 339 563 341 513 341 Z"/>
+<g id="car"><rect x="-19" y="-11.5" width="9" height="23" rx="3" fill="#081517"/><rect x="7" y="-11.5" width="8" height="23" rx="3" fill="#081517"/><path d="M-18 -9L-6 -8 1 -6 16 -5 19 -9 19 9 16 5 1 6 -6 8 -18 9Z" fill="currentColor" stroke="#09181b" stroke-width="1.4"/><path d="M-18 -10h4v20h-4z" fill="currentColor"/><rect x="-6" y="-4.5" width="10" height="9" rx="4" fill="#17282d"/><circle cx="-1.5" r="2.2" fill="#eefaff"/><path d="M6 0h8" stroke="#fff" stroke-width="1.6"/></g>
+<g id="tree"><circle cx="4" cy="4" r="14" fill="#0c302a"/><circle r="13" fill="#2e6050"/><circle cx="-3" cy="-3" r="9" fill="#45795d"/></g>
+</defs>
+<rect width="760" height="420" fill="url(#grass)"/>
+<g id="trees"></g>
+<g fill="none" stroke-linejoin="round"><use href="#circuit" stroke="#102b29" stroke-width="106"/><use href="#circuit" stroke="#f0dcc2" stroke-width="88"/><use href="#circuit" stroke="#cf644b" stroke-width="88" stroke-dasharray="14 14"/><use href="#circuit" stroke="#26353a" stroke-width="75"/><use href="#circuit" stroke="#3b494d" stroke-width="68"/><use href="#circuit" stroke="#e9eee9" opacity=".42" stroke-dasharray="11 10" stroke-width="2"/></g>
+<rect x="358" y="306" width="24" height="70" fill="url(#grid)"/>
+<path d="M173 318 H521 M167 364 H531" stroke="#263039" stroke-width="4" opacity=".38"/>
+<rect id="rainy" width="760" height="420" fill="url(#rain)" opacity="0"/>
+<g font-family="system-ui" text-anchor="middle"><text id="clock" x="380" y="247" font-size="38" font-weight="750" fill="#effdf6">Ready</text><text id="sub" x="380" y="272" font-size="15" letter-spacing="2" fill="#b1d6cb">ONE LAP</text></g>
+<g id="driver0" color="#84ebd4"><use href="#car"/></g><g id="driver1" color="#ffbf79"><use href="#car"/></g>
+</svg>
+<div id="steps">
+<div class="header"><div><div class="label" id="moveTitle">Your next move</div><span id="tires" class="small"></span></div><button class="primary" id="auto">Auto drive</button></div>
+<div id="moves"></div><div id="hint" class="banner" aria-live="polite"></div>
+</div></div>
+<section class="tile aside"><div class="row"><span class="label">Bot decision receipt</span><span class="pill" id="stamp">Start</span></div>
+<h2 id="choice">Waiting for the start</h2>
+<p class="explain" id="reason">Make your first move to see what the other driver chose and why.</p>
+<div id="why"><div class="row"><span class="small">Moves available to the bot</span></div>
+<table><thead><tr><th>Move</th><th>Raw score</th><th>Adjusted</th></tr></thead><tbody id="scores"></tbody></table>
+<p class="small" style="padding-top:9px">The model estimates the outcome. The adjusted score includes personality preferences. Higher scores can still lose a seeded draw.</p></div>
+<div class="trail"><div class="row"><span class="label">Decision history</span><span class="small" id="count">0 decisions</span></div><div id="events"></div></div>
+</section>
+</div>
+<div class="tile playbar"><label class="small" for="seek">Replay</label><input type="range" id="seek" min="0" max="0" value="0" disabled><span class="small" id="frame">0 / 0</span><button id="live" disabled>Latest</button><button id="replay" disabled>Save replay</button><button id="log" disabled>Save training log</button></div>
+<footer class="small"><span>Racing starter · Simulation time in seconds · Works offline</span><span>No model service, sign-in or API key</span></footer>
+</main>
+<script type="module" src="./race.mjs"></script>
+</body></html>

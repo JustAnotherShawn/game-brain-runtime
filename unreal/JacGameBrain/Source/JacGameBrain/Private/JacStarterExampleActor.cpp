@@ -123,10 +123,11 @@ void AJacStarterExampleActor::TickMatch()
 	TMap<FString, FString> Choices;
 	for (int32 Side : Match->GetActingSides())
 	{
-		TMap<FString, double> Features = Match->Observe(Side);
 		TArray<FString> Taken;
 		for (int32 K = 0; K < Aps; ++K)
 		{
+			// each agent's own view: in a team starter it includes its teammates' plans (mate_<option>)
+			TMap<FString, double> Features = Match->ObserveAgent(Side, K, Choices);
 			TArray<FString> Allowed = Match->GetAllowed(Side, K, Taken);
 			UJacBrain* B = Brains[Side * Aps + K];
 			FJacReceipt R = B->Think(Features, Match->GetTime(), Allowed, true, true);

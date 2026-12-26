@@ -63,10 +63,10 @@ weights will differ from the sample model's, which came from 2,000 matches. Use 
 
 | Entrant | Matches | Wins | Losses | Draws | Win share (95% interval) | Score share |
 | --- | --- | --- | --- | --- | --- | --- |
-| strategist | 168 | 148 | 20 | 0 | 88% (82% to 92%) | 0.88 |
-| general | 168 | 141 | 23 | 4 | 84% (78% to 89%) | 0.85 |
-| rival | 168 | 127 | 37 | 4 | 76% (69% to 81%) | 0.77 |
-| baseline | 168 | 89 | 79 | 0 | 53% (45% to 60%) | 0.53 |
+| strategist | 168 | 152 | 16 | 0 | 90% (85% to 94%) | 0.90 |
+| general | 168 | 144 | 23 | 1 | 86% (80% to 90%) | 0.86 |
+| rival | 168 | 120 | 47 | 1 | 71% (64% to 78%) | 0.72 |
+| baseline | 168 | 92 | 76 | 0 | 55% (47% to 62%) | 0.55 |
 | aggressor | 168 | 49 | 101 | 18 | 29% (23% to 36%) | 0.35 |
 | gambler | 168 | 48 | 102 | 18 | 29% (22% to 36%) | 0.34 |
 | careful | 168 | 24 | 136 | 8 | 14% (10% to 20%) | 0.17 |
@@ -75,7 +75,7 @@ weights will differ from the sample model's, which came from 2,000 matches. Use 
 Baseline: two seats: an even contest gives each side half the wins. Best score share: **strategist**.
 
 Findings from that run:
-- baseline reverses a decision 16.7 times per match (A to B and straight back)
+- Average reversals per match for baseline: 16.8 (A to B and straight back)
 - aggressor scores 0.0 of 24 against general (0%, 95% interval 0% to 14%; wins plus shared draws)
 - aggressor scores 0.0 of 24 against rival (0%, 95% interval 0% to 14%; wins plus shared draws)
 

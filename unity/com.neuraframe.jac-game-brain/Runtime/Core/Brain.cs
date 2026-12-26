@@ -33,6 +33,9 @@ namespace NeuraFrame.JacGameBrain
         public const string Format = "jac-game-brain/1";
         public const double PaceBase = 1200.0;
         public const int StoryMax = 64;
+        /// <summary>Times are compared with this tolerance (one billionth of a second), in every runtime, so a due
+        /// time that is a sum of fractions (0.1 + 0.2) does not slip one step past the moment it was meant for.</summary>
+        public const double TimeEps = 1e-9;
 
         public static JsonObject StyleOf(string name)
         {
@@ -317,7 +320,7 @@ namespace NeuraFrame.JacGameBrain
             LastCheck = null;
             if (Current == null) return Open(features, now, al);
             if (al != null && !al.Contains(Current)) return Forced(features, now, al);
-            if (St("rethink_every") <= 0.0 || now < NextThink) return null;
+            if (St("rethink_every") <= 0.0 || now + TimeEps < NextThink) return null;
             var scores = Score(features, al);
             NextThink = now + St("rethink_every");
             double cur;
@@ -329,7 +332,7 @@ namespace NeuraFrame.JacGameBrain
                 double v;
                 if (scores.TryGetValue(oid, out v) && v > bs) { best = oid; bs = v; }
             }
-            if (best != Current && bs - cur >= St("margin") && canSwitch && now - LastSwitch >= St("commit"))
+            if (best != Current && bs - cur >= St("margin") && canSwitch && now - LastSwitch + TimeEps >= St("commit"))
             {
                 var rec = NewRec(now, "switch", best, bs);
                 rec["from"] = Current;
@@ -340,7 +343,16 @@ namespace NeuraFrame.JacGameBrain
                 Keep(rec);
                 return rec;
             }
+            if (best != Current && bs - cur >= St("margin") && canSwitch) LookAtUnlock(); // only the commitment held it
             return null;
+        }
+
+        /// <summary>A better plan was held only by the commitment: look again when the commitment ends, if that is
+        /// before the next scheduled look. Otherwise a bot polled more often could find the plan locked just before the
+        /// unlock, schedule its next look a whole interval later and decide after a bot polled less often.</summary>
+        void LookAtUnlock()
+        {
+            NextThink = Math.Min(NextThink, LastSwitch + St("commit"));
         }
 
         Receipt Forced(object features, double now, ICollection<string> allowed)
@@ -612,7 +624,7 @@ namespace NeuraFrame.JacGameBrain
                 LastCheck = Check(now, "hold", "never_rethinks");
                 return null;
             }
-            if (now < NextThink)
+            if (now + TimeEps < NextThink)
             {
                 LastCheck = Check(now, "hold", "waiting");
                 LastCheck["next_think"] = NextThink;
@@ -634,7 +646,7 @@ namespace NeuraFrame.JacGameBrain
             if (best == Current) why = "current_is_best";
             else if (bu - cur < St("margin")) why = "margin_not_met";
             else if (!canSwitch) why = "game_blocked_switch";
-            else if (now - LastSwitch < St("commit")) why = "commitment_lock";
+            else if (now - LastSwitch + TimeEps < St("commit")) why = "commitment_lock";
             else why = null;
             if (why == null)
             {
@@ -649,6 +661,7 @@ namespace NeuraFrame.JacGameBrain
                 Keep(rec);
                 return rec;
             }
+            if (why == "commitment_lock") LookAtUnlock();
             LastCheck = Check(now, "hold", why);
             LastCheck["best"] = best;
             LastCheck["gap"] = bu - cur;

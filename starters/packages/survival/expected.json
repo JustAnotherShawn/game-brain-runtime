@@ -18,7 +18,7 @@
  "tournament": "pkg-survival",
  "status": "done",
  "matches": 672,
- "draws": 30,
+ "draws": 27,
  "baseline": {
   "share": 0.5,
   "why": "two seats: an even contest gives each side half the wins",
@@ -44,19 +44,19 @@
   },
   "baseline": {
    "matches": 168,
-   "wins": 89,
-   "losses": 79,
+   "wins": 92,
+   "losses": 76,
    "draws": 0,
-   "win": 0.5298,
+   "win": 0.5476,
    "interval95": [
-    0.4545,
-    0.6037
+    0.4721,
+    0.621
    ],
-   "score_share": 0.5298,
+   "score_share": 0.5476,
    "plan_diversity": 0.9063,
    "predictability": {
     "option": "shelter",
-    "share": 0.3409
+    "share": 0.3405
    }
   },
   "careful": {
@@ -87,57 +87,57 @@
     0.3582
    ],
    "score_share": 0.3393,
-   "plan_diversity": 0.1087,
+   "plan_diversity": 0.1051,
    "predictability": {
     "option": "gather",
-    "share": 0.9773
+    "share": 0.978
    }
   },
   "general": {
    "matches": 168,
-   "wins": 141,
+   "wins": 144,
    "losses": 23,
-   "draws": 4,
-   "win": 0.8393,
+   "draws": 1,
+   "win": 0.8571,
    "interval95": [
-    0.7763,
-    0.8871
+    0.7962,
+    0.9021
    ],
-   "score_share": 0.8512,
-   "plan_diversity": 0.5095,
+   "score_share": 0.8601,
+   "plan_diversity": 0.5098,
    "predictability": {
     "option": "gather",
-    "share": 0.8235
+    "share": 0.8233
    }
   },
   "rival": {
    "matches": 168,
-   "wins": 127,
-   "losses": 37,
-   "draws": 4,
-   "win": 0.756,
+   "wins": 120,
+   "losses": 47,
+   "draws": 1,
+   "win": 0.7143,
    "interval95": [
-    0.6858,
-    0.8147
+    0.6418,
+    0.7772
    ],
-   "score_share": 0.7679,
-   "plan_diversity": 0.3185,
+   "score_share": 0.7173,
+   "plan_diversity": 0.2944,
    "predictability": {
     "option": "gather",
-    "share": 0.86
+    "share": 0.8767
    }
   },
   "strategist": {
    "matches": 168,
-   "wins": 148,
-   "losses": 20,
+   "wins": 152,
+   "losses": 16,
    "draws": 0,
-   "win": 0.881,
+   "win": 0.9048,
    "interval95": [
-    0.8233,
-    0.9216
+    0.8509,
+    0.9405
    ],
-   "score_share": 0.881,
+   "score_share": 0.9048,
    "plan_diversity": 0.4259,
    "predictability": {
     "option": "gather",
@@ -155,10 +155,10 @@
     0.1491
    ],
    "score_share": 0.119,
-   "plan_diversity": 0.1806,
+   "plan_diversity": 0.169,
    "predictability": {
     "option": "retreat",
-    "share": 0.9458
+    "share": 0.9503
    }
   }
  },
@@ -173,18 +173,18 @@
    ]
   },
   {
-   "count": 331,
+   "count": 334,
    "of": 672,
-   "share": 0.4926,
+   "share": 0.497,
    "interval95": [
-    0.4549,
-    0.5303
+    0.4593,
+    0.5347
    ]
   }
  ],
  "flags": [],
  "top_findings": [
-  "baseline reverses a decision 16.7 times per match (A to B and straight back)",
+  "Average reversals per match for baseline: 16.8 (A to B and straight back)",
   "aggressor scores 0.0 of 24 against general (0%, 95% interval 0% to 14%; wins plus shared draws)",
   "aggressor scores 0.0 of 24 against rival (0%, 95% interval 0% to 14%; wins plus shared draws)"
  ],

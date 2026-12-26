@@ -47,10 +47,20 @@ func _init() -> void:
 		"memory list": func(x): x["slots"][sid]["memory"] = [],
 		"memory trait": func(x): x["slots"][sid]["memory"] = {"matches": 1, "traits": {"rush": "a lot"}},
 		"text budget": func(x): x["budget"] = "4",
-		"zero budget": func(x): x["budget"] = 0,
+		"no budget": func(x): x.erase("budget"),
+		"null budget": func(x): x["budget"] = null,
+		"negative budget": func(x): x["budget"] = -1,
 		"half budget": func(x): x["budget"] = 0.5,
+		"budget too large": func(x): x["budget"] = 2147483648,
 		"text t": func(x): x["t"] = "late",
 		"negative rng": func(x): x["slots"][sid]["brain"]["rng"] = -5,
+		"zero rng": func(x): x["slots"][sid]["brain"]["rng"] = 0,
+		"rng too large": func(x): x["slots"][sid]["brain"]["rng"] = 2147483647,
+		"no rng": func(x): x["slots"][sid]["brain"].erase("rng"),
+		"no story": func(x): x["slots"][sid]["brain"].erase("story"),
+		"no next": func(x): x["slots"][sid].erase("next"),
+		"no t": func(x): x.erase("t"),
+		"memory trait above 1": func(x): x["slots"][sid]["memory"] = {"matches": 1, "traits": {"rush": 1.5}},
 		"current not in model": func(x): x["slots"][sid]["brain"]["current"] = "teleport",
 	}
 	for name in bads:
@@ -62,6 +72,34 @@ func _init() -> void:
 		check(team4.restore_problem(bad) != "", name + " is refused")
 		team4.restore(bad)
 		check(JSON.stringify(team4.state()) == was, name + " changed nothing")
+	# the exact texts for the new rules (rng 1 to 2147483646, traits 0 to 1)
+	var t6 := JacRoster.new(d["roster"], d["models"], d["profiles"])
+	var r0: Dictionary = back.duplicate(true)
+	r0["slots"][sid]["brain"]["rng"] = 0
+	check(t6.restore_problem(r0) == "slot %s: the brain's rng is not a whole number from 1 to 2147483646" % sid,
+		"rng 0 wording: " + t6.restore_problem(r0))
+	var tr: Dictionary = back.duplicate(true)
+	tr["slots"][sid]["memory"] = {"matches": 1, "traits": {"rush": -0.1}}
+	check(t6.restore_problem(tr) == "slot %s: a memory trait is not a number from 0 to 1" % sid,
+		"trait wording: " + t6.restore_problem(tr))
+	var r1: Dictionary = back.duplicate(true)
+	r1["slots"][sid]["brain"]["rng"] = 1
+	r1["slots"][sid]["brain"]["current"] = null
+	r1["slots"][sid].erase("due_since")
+	r1["slots"][sid].erase("memory")
+	check(t6.restore_problem(r1) == "", "rng 1 with current, due_since and memory absent or null restores: " + t6.restore_problem(r1))
+	# the save's budget is explicit: absent is refused with the reference's text; 0 restores as no limit and is
+	# written back as 0
+	var nb: Dictionary = back.duplicate(true)
+	nb.erase("budget")
+	check(t6.restore_problem(nb) == "the save's budget is not a whole number from 0 to 1000000000 (0 means no limit)",
+		"absent budget wording: " + t6.restore_problem(nb))
+	var zb: Dictionary = back.duplicate(true)
+	zb["budget"] = 0
+	var t7 := JacRoster.new(d["roster"], d["models"], d["profiles"])
+	check(t7.restore(zb) == "", "budget 0 restores")
+	check(t7.budget == null, "budget 0 restores as no limit")
+	check(typeof(t7.state()["budget"]) == TYPE_INT and int(t7.state()["budget"]) == 0, "state() writes budget 0 for no limit")
 	# a good save with a memory and a due slot still restores
 	var good: Dictionary = back.duplicate(true)
 	good["slots"][sid]["memory"] = {"matches": 2, "traits": {"rush": 0.5}}

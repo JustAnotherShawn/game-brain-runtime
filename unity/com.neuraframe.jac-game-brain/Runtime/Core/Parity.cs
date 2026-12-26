@@ -408,6 +408,115 @@ namespace NeuraFrame.JacGameBrain
             }
             catch (ArgumentException e) { got = e.Message; }
             c.Compare(rr["problem"], got, "restore refused");
+            // every malformed save is refused with the reference's words and leaves the team exactly as it was
+            var bads = d.GetList("restore_bad");
+            if (bads != null)
+            {
+                foreach (var bv in bads)
+                {
+                    var bad = (JsonObject)bv;
+                    string name = "restore_bad " + bad.GetString("name");
+                    var save = (JsonObject)Json.Clone(d.GetObject("save"));
+                    var path = bad.GetList("path");
+                    object node = save;
+                    for (int i = 0; i < path.Count - 1; i++) node = ((JsonObject)node)[(string)path[i]];
+                    string leaf = (string)path[path.Count - 1];
+                    if (Json.Truthy(bad.Get("remove", false))) ((JsonObject)node).Remove(leaf);
+                    else ((JsonObject)node)[leaf] = Json.Clone(bad.Get("value", null));
+                    var fresh = new Team(roster, models, profiles);
+                    string before = Json.Write(fresh.State());
+                    string why = null;
+                    try { fresh.Restore(save); }
+                    catch (ArgumentException e) { why = e.Message; }
+                    c.Compare(bad["problem"], why, name);
+                    c.Ok(Json.Write(fresh.State()) == before, name, "a refused save changed the team");
+                }
+            }
+            // absent or null current, due_since and memory stay valid (the budget is always written: 0 means no limit)
+            string firstSlot = null;
+            foreach (var kv in d.GetObject("save").GetObject("slots")) { firstSlot = kv.Key; break; }
+            foreach (var pathOk in new[] { new[] { "slots", firstSlot, "brain", "current" }, new[] { "slots", firstSlot, "due_since" }, new[] { "slots", firstSlot, "memory" } })
+            {
+                foreach (bool remove in new[] { true, false })
+                {
+                    var save = (JsonObject)Json.Clone(d.GetObject("save"));
+                    object node = save;
+                    for (int i = 0; i < pathOk.Length - 1; i++) node = ((JsonObject)node)[pathOk[i]];
+                    if (remove) ((JsonObject)node).Remove(pathOk[pathOk.Length - 1]);
+                    else ((JsonObject)node)[pathOk[pathOk.Length - 1]] = null;
+                    var fresh = new Team(roster, models, profiles);
+                    c.Compare(null, fresh.RestoreProblem(save), "restore with " + string.Join(".", pathOk) + (remove ? " absent" : " null"));
+                }
+            }
+            // one exact amount rule: whole_units and the counted amount for every listed amount (counted compared exactly)
+            var amounts = d.GetList("amounts");
+            if (amounts != null)
+                foreach (var av in amounts)
+                {
+                    var a = (JsonObject)av;
+                    double v = Json.ToDouble(a["amount"]);
+                    string nm = "amount " + Json.Write(a["amount"]);
+                    c.Ok(Team.WholeUnits(v) == Json.Truthy(a["whole"]), nm, "whole_units is " + Team.WholeUnits(v) + ", want " + Json.Write(a["whole"]));
+                    double cnt = Team.Counted(v);
+                    c.Ok(cnt == Json.ToDouble(a["counted"]), nm, "counted is " + Json.FormatDouble(cnt) + ", want " + Json.Write(a["counted"]));
+                }
+            // a bad budget given at creation is refused with the reference's words, and no team is made
+            var bb = d.GetList("budget_bad");
+            if (bb != null)
+                foreach (var bv in bb)
+                {
+                    var e = (JsonObject)bv;
+                    string refusal = null;
+                    try { new Team(roster, models, profiles, null, null, null, Json.ToDouble(e["budget"])); }
+                    catch (JacModelException ex) { refusal = ex.Message; }
+                    c.Compare(e["problem"], refusal, "budget_bad " + Json.Write(e["budget"]));
+                }
+            {
+                string refusalAtLimit = null;
+                Team tl = null;
+                try { tl = new Team(roster, models, profiles, null, null, null, (double)Team.Limit); }
+                catch (JacModelException ex) { refusalAtLimit = ex.Message; }
+                c.Compare(null, refusalAtLimit, "budget 1000000000 is accepted");
+                if (tl != null) c.Compare(Team.Limit, tl.State()["budget"], "budget 1000000000 is written");
+            }
+            // a team created with an explicit budget of 0 has no limit and writes 0
+            var bz = d.GetObject("budget_zero");
+            if (bz != null)
+            {
+                var tz = new Team(roster, models, profiles, null, null, null, 0L);
+                var st0 = (JsonObject)steps[0];
+                var oz = tz.Step(st0.GetDouble("t", 0), st0.GetObject("obs"), st0.GetList("requests"));
+                c.Compare(bz["decisions"], (long)oz.GetList("decisions").Count, "budget_zero decisions");
+                c.Compare(bz["overdue"], (long)oz.GetList("overdue").Count, "budget_zero overdue");
+                c.Compare(bz["state_budget"], tz.State()["budget"], "budget_zero state budget");
+            }
+            // a saved budget of 0 restores as no limit, and the restored team writes 0 again
+            {
+                var save0 = (JsonObject)Json.Clone(d.GetObject("save"));
+                save0["budget"] = 0L;
+                var t0 = new Team(roster, models, profiles);
+                string why0 = null;
+                try { t0.Restore(save0); }
+                catch (ArgumentException e) { why0 = e.Message; }
+                c.Compare(null, why0, "restore with budget 0");
+                c.Ok(t0.Budget == null, "restore with budget 0", "the budget did not become no limit");
+                c.Compare(0L, t0.State()["budget"], "state() after restoring budget 0");
+                var dueAll = t0.Step(((JsonObject)steps[saveAt + 1]).GetDouble("t", 0), ((JsonObject)steps[saveAt + 1]).GetObject("obs"), null);
+                c.Compare(0L, (long)dueAll.GetList("overdue").Count, "no slot overdue with no limit after restoring budget 0");
+                c.Compare(4L, (long)Json.ToDouble(team.State()["budget"]), "state() writes the roster's budget");
+            }
+            // scheduling at a due time that is a sum of fractions: every 0.1 s, the fourth step at 0.3 is due (0.1 + 0.2)
+            var fine = (JsonObject)Json.Clone(roster);
+            fine.Remove("budget");
+            foreach (var sv in fine.GetList("slots")) ((JsonObject)sv)["every"] = 0.1;
+            var tf = new Team(fine, models, profiles);
+            var obs0 = ((JsonObject)steps[0]).GetObject("obs");
+            int nSlots = fine.GetList("slots").Count;
+            foreach (double at in new[] { 0.0, 0.1, 0.2, 0.3 })
+            {
+                var output = tf.Step(at, obs0, null);
+                if (at == 0.3) c.Compare((long)nSlots, (long)output.GetList("decisions").Count, "every slot decides at 0.3 (due 0.1 + 0.2)");
+            }
         }
 
         // -- starter interpreter ----------------------------------------------------------------------------------

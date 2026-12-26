@@ -29,104 +29,104 @@
  "entrants": {
   "aggressor": {
    "matches": 168,
-   "wins": 53,
-   "losses": 110,
+   "wins": 51,
+   "losses": 112,
    "draws": 5,
-   "win": 0.3155,
+   "win": 0.3036,
    "interval95": [
-    0.25,
-    0.3892
+    0.2391,
+    0.3768
    ],
-   "score_share": 0.3304,
-   "plan_diversity": 0.3754,
+   "score_share": 0.3185,
+   "plan_diversity": 0.3777,
    "predictability": {
     "option": "push",
-    "share": 0.8318
+    "share": 0.83
    }
   },
   "baseline": {
    "matches": 168,
-   "wins": 64,
-   "losses": 104,
+   "wins": 62,
+   "losses": 106,
    "draws": 0,
-   "win": 0.381,
+   "win": 0.369,
    "interval95": [
-    0.311,
-    0.4563
+    0.2998,
+    0.4442
    ],
-   "score_share": 0.381,
-   "plan_diversity": 0.8799,
+   "score_share": 0.369,
+   "plan_diversity": 0.8798,
    "predictability": {
     "option": "push",
-    "share": 0.3372
+    "share": 0.3364
    }
   },
   "careful": {
    "matches": 168,
-   "wins": 55,
-   "losses": 70,
+   "wins": 54,
+   "losses": 71,
    "draws": 43,
-   "win": 0.3274,
+   "win": 0.3214,
    "interval95": [
-    0.261,
-    0.4015
+    0.2555,
+    0.3954
    ],
-   "score_share": 0.4554,
-   "plan_diversity": 0.0475,
+   "score_share": 0.4494,
+   "plan_diversity": 0.046,
    "predictability": {
     "option": "cruise",
-    "share": 0.9947
+    "share": 0.9949
    }
   },
   "gambler": {
    "matches": 168,
-   "wins": 45,
-   "losses": 118,
+   "wins": 54,
+   "losses": 109,
    "draws": 5,
-   "win": 0.2679,
+   "win": 0.3214,
    "interval95": [
-    0.2066,
-    0.3395
+    0.2555,
+    0.3954
    ],
-   "score_share": 0.2827,
-   "plan_diversity": 0.4302,
+   "score_share": 0.3363,
+   "plan_diversity": 0.3909,
    "predictability": {
     "option": "push",
-    "share": 0.8165
+    "share": 0.8389
    }
   },
   "general": {
    "matches": 168,
-   "wins": 114,
-   "losses": 32,
+   "wins": 113,
+   "losses": 33,
    "draws": 22,
-   "win": 0.6786,
+   "win": 0.6726,
    "interval95": [
-    0.6046,
-    0.7445
+    0.5985,
+    0.739
    ],
-   "score_share": 0.744,
-   "plan_diversity": 0.793,
+   "score_share": 0.7381,
+   "plan_diversity": 0.7919,
    "predictability": {
     "option": "cruise",
-    "share": 0.5486
+    "share": 0.5492
    }
   },
   "rival": {
    "matches": 168,
-   "wins": 154,
-   "losses": 10,
+   "wins": 152,
+   "losses": 12,
    "draws": 4,
-   "win": 0.9167,
+   "win": 0.9048,
    "interval95": [
-    0.865,
-    0.9497
+    0.8509,
+    0.9405
    ],
-   "score_share": 0.9286,
-   "plan_diversity": 0.761,
+   "score_share": 0.9167,
+   "plan_diversity": 0.7605,
    "predictability": {
     "option": "push",
-    "share": 0.5423
+    "share": 0.5413
    }
   },
   "strategist": {
@@ -140,64 +140,53 @@
     0.4076
    ],
    "score_share": 0.4435,
-   "plan_diversity": 0.2436,
+   "plan_diversity": 0.2423,
    "predictability": {
     "option": "cruise",
-    "share": 0.9261
+    "share": 0.9266
    }
   },
   "survivor": {
    "matches": 168,
-   "wins": 55,
-   "losses": 77,
+   "wins": 54,
+   "losses": 78,
    "draws": 36,
-   "win": 0.3274,
+   "win": 0.3214,
    "interval95": [
-    0.261,
-    0.4015
+    0.2555,
+    0.3954
    ],
-   "score_share": 0.4345,
-   "plan_diversity": 0.0624,
+   "score_share": 0.4286,
+   "plan_diversity": 0.0609,
    "predictability": {
     "option": "cruise",
-    "share": 0.9927
+    "share": 0.9929
    }
   }
  },
  "seat_wins": [
   {
-   "count": 274,
+   "count": 281,
    "of": 672,
-   "share": 0.4077,
+   "share": 0.4182,
    "interval95": [
-    0.3712,
-    0.4453
+    0.3814,
+    0.4558
    ]
   },
   {
-   "count": 322,
+   "count": 315,
    "of": 672,
-   "share": 0.4792,
+   "share": 0.4688,
    "interval95": [
-    0.4416,
-    0.5169
+    0.4313,
+    0.5066
    ]
   }
  ],
- "flags": [
-  {
-   "flag": "seat_bias",
-   "seat": 0,
-   "detail": "seat 0 won 274 of 596 decided matches; equal seats would be near 50%"
-  },
-  {
-   "flag": "seat_bias",
-   "seat": 1,
-   "detail": "seat 1 won 322 of 596 decided matches; equal seats would be near 50%"
-  }
- ],
+ "flags": [],
  "top_findings": [
-  "baseline reverses a decision 7.3 times per match (A to B and straight back)",
+  "Average reversals per match for baseline: 7.2 (A to B and straight back)",
   "careful scores 0.0 of 24 against rival (0%, 95% interval 0% to 14%; wins plus shared draws)",
   "strategist scores 0.0 of 24 against rival (0%, 95% interval 0% to 14%; wins plus shared draws)"
  ],

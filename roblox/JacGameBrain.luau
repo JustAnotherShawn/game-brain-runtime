@@ -32,6 +32,10 @@ local JacGameBrain = {}
 JacGameBrain.VERSION = "2.0.0"
 JacGameBrain.FORMAT = "jac-game-brain/1"
 local RNG_M = 2147483647
+-- Times are compared with this tolerance (one billionth of a second), in every runtime, so a due time that is a sum
+-- of fractions (0.1 + 0.2) does not slip one step past the moment it was meant for.
+local TIME_EPS = 1e-9
+JacGameBrain.TIME_EPS = TIME_EPS
 local PACE_BASE = 1200 -- the preset styles' timings suit matches of about this many seconds
 local STORY_MAX = 64
 
@@ -1149,7 +1153,7 @@ function Brain.think(self: Brain, f: { [any]: any }, now: number, allowed: { str
 		return self:_forced(f, now, allowed, current)
 	end
 	local st = self.style
-	if st.rethink_every <= 0 or now < self.nextThink then
+	if st.rethink_every <= 0 or now + TIME_EPS < self.nextThink then
 		return nil
 	end
 	local scores = self:score(f, allowed) -- errors on bad features, leaving the clock as it was
@@ -1162,7 +1166,7 @@ function Brain.think(self: Brain, f: { [any]: any }, now: number, allowed: { str
 			best, bs = id, sc
 		end
 	end
-	if best ~= current and bs - cur >= st.margin and canSwitch ~= false and now - self.lastSwitch >= st.commit then
+	if best ~= current and bs - cur >= st.margin and canSwitch ~= false and now - self.lastSwitch + TIME_EPS >= st.commit then
 		local rec: Receipt = { t = now, kind = "switch", option = best, score = bs, from = current, from_score = cur,
 			text = string.format("changes to %s (rates it %d%% against %d%% for %s)", self:label(best), pct(bs),
 				pct(cur), self:label(current)) }
@@ -1171,7 +1175,17 @@ function Brain.think(self: Brain, f: { [any]: any }, now: number, allowed: { str
 		self:_keep(rec)
 		return rec
 	end
+	if best ~= current and bs - cur >= st.margin and canSwitch ~= false then
+		self:_lookAtUnlock() -- only the commitment held it
+	end
 	return nil
+end
+
+-- A better plan was held only by the commitment: look again when the commitment ends, if that is before the next
+-- scheduled look. Otherwise a bot polled more often could find the plan locked just before the unlock, schedule its
+-- next look a whole interval later and decide after a bot polled less often.
+function Brain._lookAtUnlock(self: Brain)
+	self.nextThink = math.min(self.nextThink, self.lastSwitch + self.style.commit)
 end
 
 -- Personality mode -------------------------------------------------------------------------------------------------
@@ -1406,7 +1420,7 @@ function Brain._thinkP(self: Brain, f: { [any]: any }, now: number, allowed: { s
 		self.lastCheck = { t = now, kind = "hold", why = "never_rethinks" }
 		return nil
 	end
-	if now < self.nextThink then
+	if now + TIME_EPS < self.nextThink then
 		self.lastCheck = { t = now, kind = "hold", why = "waiting", next_think = self.nextThink }
 		return nil
 	end
@@ -1427,8 +1441,9 @@ function Brain._thinkP(self: Brain, f: { [any]: any }, now: number, allowed: { s
 		why = "margin_not_met"
 	elseif not canSwitch then
 		why = "game_blocked_switch"
-	elseif now - self.lastSwitch < self.style.commit then
+	elseif now - self.lastSwitch + TIME_EPS < self.style.commit then
 		why = "commitment_lock"
+		self:_lookAtUnlock()
 	end
 	if why == nil then
 		local rec: Receipt = { t = now, kind = "switch", option = best, score = scores[best], from = current,
@@ -1622,6 +1637,7 @@ JacGameBrain.Roster = Roster
 Roster.FORMAT = "jac-game-roster/1"
 Roster.STATE_FORMAT = "jac-game-team-state/1"
 Roster.UNITS = 1000000
+Roster.LIMIT = 1000000000 -- the largest amount, per-step limit and budget: every runtime counts it exactly
 Roster.DIRECTIVE_MAX = 0.25
 
 -- A slot's own seed from the roster seed and its id: a polynomial hash over the UTF-8 bytes of "<seed>:<slot>",
@@ -1644,12 +1660,29 @@ end
 Roster.units = units
 
 -- Why a resource request is refused before ordering, or nil.
+-- An amount as it is counted: the nearest whole number of millionths. A grant reports this value, so what is granted
+-- and what is taken from the budget are the same number.
+local function counted(v: number): number
+	return math.floor(v * Roster.UNITS + 0.5) / Roster.UNITS
+end
+Roster.counted = counted
+
+-- Whether an amount is a whole number of millionths, give or take one step of floating-point noise (0.1 + 0.2 counts
+-- as 0.3). Anything finer is refused: it could not be granted as asked.
+local function wholeUnits(v: number): boolean
+	return math.abs(v - counted(v)) <= math.abs(v) * 2.5e-16
+end
+Roster.wholeUnits = wholeUnits
+
 local function requestProblem(rq: any): string?
 	if type(rq) ~= "table" or type(rq.slot) ~= "string" or type(rq.resource) ~= "string" then
 		return "invalid_request"
 	end
 	local a = rq.amount
 	if not finite(a) or a < 0 or a > 1e9 then
+		return "invalid_amount"
+	end
+	if not wholeUnits(a) then
 		return "invalid_amount"
 	end
 	local p = if rq.priority == nil then 0 else rq.priority
@@ -1697,8 +1730,8 @@ function Roster.check(roster: any): { string }
 			table.insert(out, "slot " .. s.slot .. ": seed must be a whole number")
 		end
 	end
-	if not isNull(roster.budget) and (not isInt(roster.budget) or roster.budget < 1) then
-		table.insert(out, "budget must be a whole number, 1 or more")
+	if not isNull(roster.budget) and not (isInt(roster.budget) and roster.budget >= 1 and roster.budget <= Roster.LIMIT) then
+		table.insert(out, "budget must be a whole number from 1 to 1000000000")
 	end
 	local res = roster.resources
 	if res ~= nil and (type(res) ~= "table" or (isArrayMarked(res) and next(res) ~= nil)) then
@@ -1707,8 +1740,10 @@ function Roster.check(roster: any): { string }
 		for _, k in sortedKeys(res) do
 			local v = res[k]
 			local ps = if type(v) == "table" then v.per_step else nil
-			if not finite(ps) or ps < 0 then
-				table.insert(out, "resource " .. k .. ": per_step must be a number, 0 or more")
+			if not finite(ps) or ps < 0 or ps > Roster.LIMIT then
+				table.insert(out, "resource " .. k .. ": per_step must be a number from 0 to 1000000000")
+			elseif not wholeUnits(ps) then
+				table.insert(out, "resource " .. k .. ": per_step must be a whole number of millionths")
 			end
 		end
 	end
@@ -1790,9 +1825,15 @@ function Team.new(roster: any, models: any, profiles: any?, tags: any?, memories
 	if #problems > 0 then
 		error("JacGameBrain: unusable roster: " .. table.concat(problems, "; "), 2)
 	end
+	if budget ~= nil and not (isInt(budget) and budget >= 0 and budget <= Roster.LIMIT) then
+		error("JacGameBrain: budget must be a whole number from 0 to 1000000000 (0 means no limit)", 2)
+	end
 	local self = setmetatable({}, Team)
 	self.roster = roster
 	self.budget = if budget ~= nil then budget elseif isNull(roster.budget) then nil else roster.budget
+	if self.budget == 0 then
+		self.budget = nil -- an explicit 0 means no limit, here as in a save
+	end
 	local seed = roster.seed or 1
 	self.slots = {}
 	for _, s in roster.slots do
@@ -1916,7 +1957,7 @@ function Team.step(self, now: number, obs: any, requests: any?)
 		if b.current ~= nil and allowed ~= nil and not table.find(allowed, b.current) then
 			table.insert(forced, sid)
 			isForced[sid] = true
-		elseif now >= st.next then
+		elseif now + TIME_EPS >= st.next then
 			if st.due_since == nil then
 				st.due_since = now
 			end
@@ -2025,7 +2066,9 @@ function Team._grant(self, requests: any)
 			table.insert(refused, r)
 		elseif amt <= left[res] then
 			left[res] -= amt
-			table.insert(grants, shallow(rq))
+			local g = shallow(rq)
+			g.amount = amt / Roster.UNITS -- the counted amount: what was taken from the budget
+			table.insert(grants, g)
 		else
 			local r = shallow(rq)
 			r.reason = "budget_spent"
@@ -2043,60 +2086,83 @@ function Team.state(self)
 		slots[sid] = { brain = st.brain:state(), next = st.next, due_since = st.due_since,
 			memory = if st.brain.memory then st.brain.memory:toTable() else nil }
 	end
-	return { format = Roster.STATE_FORMAT, t = self.t, budget = self.budget, binding = self.binding, slots = slots }
+	-- budget is always written: 0 means no limit, so a save that lost the field is refused, never uncapped
+	return { format = Roster.STATE_FORMAT, t = self.t, budget = self.budget or 0, binding = self.binding, slots = slots }
 end
 
--- What is wrong with one slot's saved team record, or nil.
+-- JSON shapes. A Luau table stands for both a JSON object and a JSON array: arrays read by jsonDecode (and made by
+-- state()) are marked; an unmarked table is a list when its keys are exactly 1..n (so an empty table is an empty list)
+-- and an object when it is not a marked array and has no element 1.
+local function isList(v: any): boolean
+	if type(v) ~= "table" or v == NULL then
+		return false
+	end
+	local n = 0
+	for k in v do
+		if type(k) ~= "number" then
+			return false
+		end
+		n += 1
+	end
+	return n == #v
+end
+
+local function isObject(v: any): boolean
+	return type(v) == "table" and v ~= NULL and not isArrayMarked(v) and v[1] == nil
+end
+
+-- What is wrong with one slot's saved team record, or nil (the same checks, in the same order, in every runtime). A
+-- save always has next and the brain's last_switch, next_think, rng and story; current, due_since and memory may be
+-- absent or null.
 local function slotProblem(s: any): string?
-	if type(s) ~= "table" then
+	if not isObject(s) then
 		return "the record is not an object"
 	end
-	if s.next ~= nil and not finite(s.next) then
+	if not finite(s.next) then
 		return "next is not a number"
 	end
 	if not isNull(s.due_since) and not finite(s.due_since) then
 		return "due_since is not a number"
 	end
 	local b = s.brain
-	if type(b) ~= "table" then
+	if not isObject(b) then
 		return "there is no brain state"
 	end
 	if not isNull(b.current) and type(b.current) ~= "string" then
 		return "the brain's current option is not text"
 	end
-	for _, k in { "last_switch", "next_think" } do
-		if not isNull(b[k]) and not finite(b[k]) then
-			return string.format("the brain's %s is not a number", k)
-		end
+	if not finite(b.last_switch) then
+		return "the brain's last_switch is not a number"
 	end
-	if not isNull(b.rng) and not (isInt(b.rng) and b.rng >= 0) then
-		return "the brain's rng is not a whole number, 0 or more"
+	if not finite(b.next_think) then
+		return "the brain's next_think is not a number"
 	end
-	if not isNull(b.story) then
-		if type(b.story) ~= "table" then
-			return "the brain's story is not a list"
-		end
-		for _, e in b.story do
-			if type(e) ~= "table" then
-				return "the brain's story has an entry that is not an object"
-			end
+	if not (isInt(b.rng) and b.rng >= 1 and b.rng < RNG_M) then
+		return "the brain's rng is not a whole number from 1 to 2147483646"
+	end
+	if not isList(b.story) then
+		return "the brain's story is not a list"
+	end
+	for _, e in b.story do
+		if not isObject(e) then
+			return "the brain's story has an entry that is not an object"
 		end
 	end
 	local m = s.memory
 	if not isNull(m) then
-		if type(m) ~= "table" then
+		if not isObject(m) then
 			return "memory is not an object"
 		end
 		if not isNull(m.matches) and not (isInt(m.matches) and m.matches >= 0) then
 			return "memory matches is not a whole number"
 		end
 		if not isNull(m.traits) then
-			if type(m.traits) ~= "table" then
+			if not isObject(m.traits) then
 				return "memory traits is not an object"
 			end
-			for k, v in m.traits do
-				if v ~= NULL and not finite(v) then
-					return string.format("memory trait %s is not a number", tostring(k))
+			for _, v in m.traits do
+				if not (finite(v) and v >= 0 and v <= 1) then
+					return "a memory trait is not a number from 0 to 1"
 				end
 			end
 		end
@@ -2139,11 +2205,11 @@ function Team.restoreProblem(self, d: any): string?
 		return "the save was made with other versions of this team's models, personalities or memories"
 	end
 	-- every field a restore reads is checked first, so a bad save is refused whole and changes nothing
-	if not isNull(d.t) and not finite(d.t) then
+	if not finite(d.t) then
 		return "the save's time is not a number"
 	end
-	if not isNull(d.budget) and not (isInt(d.budget) and d.budget >= 1) then
-		return "the save's budget must be a whole number, 1 or more"
+	if not (isInt(d.budget) and d.budget >= 0 and d.budget <= Roster.LIMIT) then
+		return "the save's budget is not a whole number from 0 to 1000000000 (0 means no limit)"
 	end
 	for _, sid in saved do
 		local why = slotProblem(d.slots[sid])
@@ -2168,7 +2234,7 @@ function Team.restore(self, d: any)
 	d = denull(d)
 	self.t = d.t or 0.0
 	if not self.budgetGiven then
-		self.budget = d.budget
+		self.budget = if d.budget == 0 then nil else d.budget -- 0: no limit
 	end
 	for sid, s in d.slots do
 		local st = self.slots[sid]
@@ -2256,6 +2322,7 @@ function Match.new(spec: any, seed: number)
 		end
 	end
 	self.events = {} -- event id -> ticks left
+	self.lastPick = {} -- "<side>:<agent>" -> the option it submitted the last time its side acted (for mate_ features)
 	self.over = false
 	self.winner = nil
 	self.turn = 0 -- turn-based games: which seat acts
@@ -2390,6 +2457,34 @@ function Match.observe(self, i: number, _k: number?): { [string]: number }
 	return out
 end
 
+-- The features agent k of side i reads this tick: the side's observations and, in a team starter (team_features,
+-- several agents per side), one mate_<option> feature per option: how many teammates hold it. The rule, the same in
+-- every runtime and in the app: a teammate that acts earlier in this tick (a lower agent number) counts with the
+-- option it chose this tick (pass the choices made so far this tick, "<side>:<agent>" -> option); a teammate that
+-- acts later counts with the option it submitted the last time its side acted; a teammate with no option counts for
+-- none. Call it for agents in order (k = 0, 1, ...), as the match runner does. Observations never draw dice
+-- (Starter.check refuses that), so calling this once per agent changes nothing in the match.
+function Match.observeAgent(self, i: number, k: number, choices: { [string]: string }?): { [string]: number }
+	local out = self:observe(i, k)
+	local aps = self.agentsPerSide
+	if self.spec.team_features == true and aps > 1 then
+		for _, o in sortedKeys(self.spec.options) do
+			local c = 0
+			for j = 0, aps - 1 do
+				if j ~= k then
+					local key = string.format("%d:%d", i, j)
+					local role = if j < k then (choices and choices[key]) else self.lastPick[key]
+					if role == o then
+						c += 1
+					end
+				end
+			end
+			out["mate_" .. o] = c
+		end
+	end
+	return out
+end
+
 -- Which sides act this tick, in the order their choices resolve (0-based seats).
 function Match.acting(self): { number }
 	if self.spec.turn_based then
@@ -2510,6 +2605,13 @@ function Match.step(self, choices: { [string]: string }): boolean
 	local spec = self.spec
 	local n, aps = self.n, self.agentsPerSide
 	local acting = self:acting()
+	-- what each agent of an acting side submitted (nil: nothing), for the next tick's mate_ features
+	for _, i in acting do
+		for k = 0, aps - 1 do
+			local key = string.format("%d:%d", i, k)
+			self.lastPick[key] = choices[key]
+		end
+	end
 	for i = 1, n do
 		self.choice[i] = {}
 	end
@@ -3141,7 +3243,7 @@ function Runner.new(spec: any, seed: number, seats: any, opts: any?)
 	local nSlots = nSides * aps
 	self.ticks, self.decisions = newArray(), newArray()
 	self.rows, self.switches, self.reversals, self.usage, self.history = {}, {}, {}, {}, {}
-	self.last, self.turns, self.fizzled = {}, {}, {}
+	self.turns, self.fizzled = {}, {}
 	for s = 1, nSlots do
 		self.rows[s] = {}
 		self.switches[s] = 0
@@ -3165,32 +3267,17 @@ function Runner.step(self): boolean
 	if self.n >= self.maxTicks then
 		error(string.format("JacGameBrain: the match passed %d ticks", self.maxTicks), 2)
 	end
-	local m, aps, ids, n = self.match, self.aps, self.ids, self.n
+	local m, aps, n = self.match, self.aps, self.n
 	local pending = {}
 	local choices, inputs = {}, {}
 	for _, i in m:acting() do
-		local sideFeats = m:observe(i)
 		local taken = {}
-		local nowRoles = {}
 		for k = 0, aps - 1 do
 			local allowed = m:allowed(i, k, taken)
 			local slot = i * aps + k + 1
 			local key = string.format("%d:%d", i, k)
-			local feats = shallow(sideFeats)
-			if self.teamFeatures then
-				for _, o in ids do
-					local c = 0
-					for j = 0, aps - 1 do
-						if j ~= k then
-							local role = if j < k then nowRoles[j + 1] else self.last[i * aps + j + 1]
-							if role == o then
-								c += 1
-							end
-						end
-					end
-					feats["mate_" .. o] = c
-				end
-			end
+			-- the same call a game's own loop makes: side observations plus mate_ features (Match.observeAgent)
+			local feats = m:observeAgent(i, k, choices)
 			if self.recordOn then
 				inputs[key] = { features = shallow(feats), allowed = copyArray(allowed) }
 			end
@@ -3236,7 +3323,6 @@ function Runner.step(self): boolean
 					table.insert(h, pick)
 				end
 				self.usage[slot][pick] = (self.usage[slot][pick] or 0) + 1
-				nowRoles[k + 1] = pick
 				if self.exclusive[pick] then
 					table.insert(taken, pick)
 				end
@@ -3248,9 +3334,6 @@ function Runner.step(self): boolean
 				table.insert(pending, { slot = slot, key = key, row = { t = m.t, option = pick, x = x, actor = k } })
 			end
 			self.turns[slot] += 1
-		end
-		for k = 0, aps - 1 do
-			self.last[i * aps + k + 1] = choices[string.format("%d:%d", i, k)]
 		end
 	end
 	local tChoice = m.t

@@ -296,8 +296,6 @@ Value Play(const Starter& Game, long long Seed, const std::vector<std::vector<Ag
 	std::vector<long long> Switches(NSlots, 0), Reversals(NSlots, 0), Turns(NSlots, 0), Fizzled(NSlots, 0);
 	std::vector<std::map<std::string, long long>> Usage(NSlots);
 	std::vector<StringList> History(NSlots);
-	const bool TeamFeatures = Spec["team_features"].Truthy() && Aps > 1;
-	std::vector<std::string> Last(NSlots);  // "" when none
 	long long N = 0;
 	while (true)
 	{
@@ -311,34 +309,13 @@ Value Play(const Starter& Game, long long Seed, const std::vector<std::vector<Ag
 		Value Inputs = Value::MakeObject();
 		for (int I : Act)
 		{
-			Value SideFeats = M.Observe(I);
 			StringList Taken;
-			std::vector<std::string> NowRoles(static_cast<size_t>(Aps));
 			for (int K = 0; K < Aps; ++K)
 			{
+				// observations first, then the allowed options (the order the reference evaluates them in)
+				Value Feats = M.ObserveAgent(I, K, Ch);  // side observations and, for team starters, mate_<option>
 				StringList Allowed = M.Allowed(I, K, Taken);
 				size_t Slot = static_cast<size_t>(I * Aps + K);
-				Value Feats = SideFeats;
-				if (TeamFeatures)
-				{
-					for (const std::string& O : Ids)
-					{
-						long long C = 0;
-						for (int J = 0; J < Aps; ++J)
-						{
-							if (J == K)
-							{
-								continue;
-							}
-							const std::string& Role = J < K ? NowRoles[static_cast<size_t>(J)] : Last[static_cast<size_t>(I * Aps + J)];
-							if (!Role.empty() && Role == O)
-							{
-								++C;
-							}
-						}
-						Feats.Set("mate_" + O, Value(static_cast<double>(C)));
-					}
-				}
 				std::string SeatKey = std::to_string(I) + ":" + std::to_string(K);
 				if (Options.Record)
 				{
@@ -423,7 +400,6 @@ Value Play(const Starter& Game, long long Seed, const std::vector<std::vector<Ag
 						H.push_back(Pick);
 					}
 					Usage[Slot][Pick] += 1;
-					NowRoles[static_cast<size_t>(K)] = Pick;
 					if (Contains(Exclusive, Pick))
 					{
 						Taken.push_back(Pick);
@@ -442,11 +418,6 @@ Value Play(const Starter& Game, long long Seed, const std::vector<std::vector<Ag
 					Pending.push_back({Slot, I, K, Row});
 				}
 				Turns[Slot] += 1;
-			}
-			for (int K = 0; K < Aps; ++K)
-			{
-				auto It = Ch.find(Seat(I, K));
-				Last[static_cast<size_t>(I * Aps + K)] = It == Ch.end() ? std::string() : It->second;
 			}
 		}
 		double TChoice = M.T;

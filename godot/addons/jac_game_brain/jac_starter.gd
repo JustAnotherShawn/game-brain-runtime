@@ -22,6 +22,19 @@ extends RefCounted
 ##             choices["%d:0" % i] = my_pick(m.observe(i), allowed)
 ##         m.step(choices)
 ##     print(m.result())
+##
+## Team starters (agents_per_side above 1): give agents 0, 1, ... of a side their own features with
+## observe_agent(i, k, choices), which adds mate_<option> (teammates holding each option) by the match runner's rule,
+## and offer allowed(i, k, taken) with the exclusive options teammates took this tick:
+##
+##     for i in m.acting():
+##         var taken := []
+##         for k in m.agents_per_side:
+##             var allowed := m.allowed(i, k, taken)
+##             var pick = my_pick(m.observe_agent(i, k, choices), allowed)
+##             choices["%d:%d" % [i, k]] = pick
+##             if m.spec["options"][pick].get("exclusive", false):
+##                 taken.append(pick)
 
 const STARTER_FORMAT := "jac-game-starter/1"
 const KINDS := ["action", "world", "event"]
@@ -41,6 +54,8 @@ var side: Array = []            # per seat: {var: value}
 var shared: Dictionary = {}
 var cooldown: Array = []        # [seat][agent] -> {option: ticks left}
 var choice: Array = []          # [seat][agent] -> option or null (this tick's executed choices)
+var submitted: Array = []       # [seat][agent] -> the option accepted at that agent's last turn, or null (before any
+                                # fizzle; what teammates' mate_<option> features count, see observe_agent)
 var events: Dictionary = {}     # event id -> ticks left
 var over := false
 var winner = null
@@ -84,6 +99,7 @@ func _init(p_spec: Dictionary, seed: int) -> void:
 			ch.append(null)
 		cooldown.append(cd)
 		choice.append(ch)
+		submitted.append(ch.duplicate())
 	if not problems.is_empty():
 		over = true
 		return
@@ -234,11 +250,34 @@ func ev(e, i: int) -> float:
 
 # -- what a brain sees and may do ----------------------------------------------------------------------------
 
-## Features for agent k of side i: {name: value}.
+## The side's features for side i: {name: value} (every agent of a side sees these).
 func observe(i: int, _k: int = 0) -> Dictionary:
 	var out := {}
 	for o in spec.get("observations", []):
 		out[o["feature"]] = ev(o["expr"], i)
+	return out
+
+## Everything agent k of side i sees, exactly as the match runner (JacSim, the app) gives it: the side's features
+## and, in a team starter with team_features (sports), mate_<option> for every option: how many teammates hold it.
+## A teammate that acts earlier in this tick (lower agent index) counts with the choice it made this tick (pass the
+## choices you are building for this tick, {"i:j": option}; a teammate with no choice yet counts as none); a teammate
+## that acts later counts with the option the game accepted at its last turn (before any fizzle). Call it for agents
+## 0, 1, ... in order, adding each agent's choice to `now` before observing the next.
+func observe_agent(i: int, k: int, now: Dictionary = {}) -> Dictionary:
+	var out := observe(i, k)
+	if not (bool(spec.get("team_features", false)) and agents_per_side > 1):
+		return out
+	var ids: Array = spec["options"].keys()
+	ids.sort()
+	for o in ids:
+		var c := 0
+		for j in agents_per_side:
+			if j == k:
+				continue
+			var role = now.get("%d:%d" % [i, j]) if j < k else submitted[i][j]
+			if role == o:
+				c += 1
+		out["mate_" + o] = float(c)
 	return out
 
 ## The options agent k of side i may choose now, sorted. taken: exclusive options teammates already took.
@@ -346,6 +385,9 @@ func step(choices: Dictionary) -> bool:
 			choice[i][k] = oid
 			if spec["options"][oid].get("exclusive", false):
 				taken.append(oid)
+	for i in act:
+		for k in agents_per_side:
+			submitted[i][k] = choice[i][k]
 	kind = "action"
 	for i in act:
 		for k in agents_per_side:

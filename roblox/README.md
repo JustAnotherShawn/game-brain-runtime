@@ -15,6 +15,7 @@ Version 2.0 adds personalities, the General (a commander over specialist bots), 
 | `examples/RacingBotsServer.server.luau` | The sample's server Script |
 | `tests/JacGameBrainParity.luau` | Parity tests: replays the five fixtures and prints one `PARITY` line each |
 | `tests/parity_all.luau` | The same tests from a command line with Lune (`lune run roblox/tests/parity_all`) |
+| `tests/JacGameBrainTickLoop.luau`, `tests/tick_loop.luau` | A game's own tick loop on the public starter-match API (`Match.observeAgent`), replaying every reference match; in Studio through RunParity, from a command line with `lune run roblox/tests/tick_loop` |
 | `tests/parity.luau`, `tests/match_log.luau` | The 1.x Lune tests, unchanged (their checks also run inside the Studio parity run) |
 | `tools/build_test_place.py` | Builds the complete test place (runtime, tests, fixtures, sample) as an `.rbxlx` file |
 
@@ -150,6 +151,34 @@ Replays this runtime writes open in Just Another Classifier for reading and note
 
 To run a match tick by tick (one game tick per server step), use `JacGameBrain.Runner.new(spec, seed, seats, opts)`, call `runner:step()` until it returns true, then `runner:record()`. Seats and sides count from 0 in records and logs, as in every other runtime (`"0:0"` is side 0, agent 0).
 
+### Your own tick loop
+
+When your game decides for some agents itself (a player, your own AI) and asks brains for the rest, drive the starter match directly. `Match.observeAgent(i, k, choices)` gives agent `k` of side `i` exactly the features the match runner and the app give it:
+
+```lua
+local m = JacGameBrain.Match.new(spec, seed)
+repeat
+	local choices = {}                                   -- "<side>:<agent>" -> option, filled in as agents choose
+	for _, i in m:acting() do
+		local taken = {}                                 -- exclusive options a teammate already took this tick
+		for k = 0, m.agentsPerSide - 1 do
+			local allowed = m:allowed(i, k, taken)
+			local features = m:observeAgent(i, k, choices)
+			local pick = chooseFor(i, k, features, allowed, m.t)   -- your player, your AI or a brain's open/think
+			if pick ~= nil then
+				choices[string.format("%d:%d", i, k)] = pick
+				if spec.options[pick].exclusive then
+					table.insert(taken, pick)
+				end
+			end
+		end
+	end
+until m:step(choices)
+local result = m:result()
+```
+
+In a team starter (`team_features`, several agents per side, such as Sports) the features include one `mate_<option>` count per option: how many teammates hold that option. A teammate that acts earlier in the tick (a lower agent number) counts with the option it chose this tick, which is why you pass `choices`; a teammate that acts later counts with the option it submitted the last time its side acted; a teammate with no option counts for none. Ask for agents in order, `k = 0, 1, ...`. `m:observe(i)` gives only the side's observations, without the `mate_` counts. `tests/JacGameBrainTickLoop.luau` is a complete loop of this kind: it replays every reference match, including Sports, with the same features, choices and receipts.
+
 The training line holds every team with its rows, an actor per row when a team has several agents, a unique match id and a pair tag. The default match id is `<game>-s<seed>-<hash>`, where the hash covers a portable label of every agent (`JacGameBrain.Sim.label`: difficulty, seed, fallback, the personality's traits, leans and timing, and a signature of the model's weights), so a revised personality or model gets a new id. A team whose agents all play one fixed option reports `"fixed"`; a team of different fixed options reports `"fixed_team"` (sorted); both are marked `"learn": false`. Pass `matchId` or `pair` in the options to set your own. Collect lines into a text file, one per line, and open it in the Games screen.
 
 ## Saving and loading
@@ -157,14 +186,14 @@ The training line holds every team with its rows, an actor per row when a team h
 Everything saves as plain data you can turn into JSON text with `JacGameBrain.jsonEncode` and read back with `JacGameBrain.jsonDecode`. Keep that text wherever your game keeps its own saves; the runtime itself never uses an online service.
 
 - **A match in progress:** `brain:state()` and `brain:restore(saved)`.
-- **A team:** `team:state()` gives a `jac-game-team-state/1` save: every slot's brain, timers and memory. `team:restore(saved)` refuses a save from a different team (other slots), and if you set `team.binding` (for example `{ model = "v3" }`) it also refuses a save made with other versions. The error names the reason, such as `incompatible save: the save has different slots (missing: none; not in this roster: red-squad-2)`; check first with `team:restoreProblem(saved)`.
+- **A team:** `team:state()` gives a `jac-game-team-state/1` save: every slot's brain, timers and memory. `team:restore(saved)` refuses a save from a different team (other slots), and if you set `team.binding` (for example `{ model = "v3" }`) it also refuses a save made with other versions. The error names the reason, such as `incompatible save: the save has different slots (missing: none; not in this roster: red-squad-2)`; check first with `team:restoreProblem(saved)`. A save always holds the team's decision budget as a whole number (`0` means no limit), and a save missing a field a restore needs (the time, a slot's timers, a brain's dice or story) is refused whole, leaving the team as it was.
 - **Memory:** `memory:toTable()` and `JacGameBrain.Memory.new(saved)`.
 - **Logs and replays:** `trainingJson` and `replayJson` return text. A server cannot write files, so keep the text in a StringValue (the sample does), print it during a Studio playtest and copy it from the Output window, or send it to your own storage.
 
 ## Upgrading from 1.x
 
 - **Move the module to ServerStorage.** 1.x suggested ReplicatedStorage. 2.0 is server-only and refuses to load on a client during a running game.
-- **Existing code keeps working.** `Brain.new(model, style, seed, memory, counters)`, `open`, `think`, `state`, `restore`, `Memory`, `MatchLog`, `jsonEncode` and `tagText` behave as before; 1.x brains make the same decisions (the 1.x fixture replays with 0 failures).
+- **Existing code keeps working.** `Brain.new(model, style, seed, memory, counters)`, `open`, `think`, `state`, `restore`, `Memory`, `MatchLog`, `jsonEncode` and `tagText` behave as before, and 1.x brains open, hold and are forced to change exactly as they did (the 1.x fixture, regenerated with the rule below, replays with 0 failures). One timing rule is new in 2.0 and applies to every brain: a better plan held only by its commitment is looked at again when the commitment ends, where 1.x waited for its next scheduled look, and times are compared with a one-billionth-second tolerance. A 1.x bot can therefore change plan up to one look earlier.
 - **New options form.** `Brain.new(model, difficulty, { seed, memory, counters, profile, tags, fallback, trace })`. With a profile, the second argument must be `"easy"`, `"normal"` or `"hard"`.
 - **MatchLog** now accepts option ids with `-`, and `row(team, t, option, features, actor)` takes an optional actor for teams of several agents.
 - **Models** can now be loaded from JSON text with `jsonDecode` instead of a module that returns a table. A module that returns a table still works.
@@ -212,7 +241,7 @@ To run the full parity tests and the sample instead:
 1. Run `python roblox/tools/build_test_place.py` from the repository root. It writes `JacGameBrainTest.rbxlx` (pass another path as an argument if you like).
 2. Open that file in Roblox Studio (double-click it, or **File > Open from File**).
 3. In the command bar run `require(game:GetService("ServerStorage").JacGameBrainTests.RunParity)()`.
-4. The Output shows `PARITY parity`, `profiles`, `rosters`, `starters` and `sims` lines, each with `0 failed`, then `PARITY DONE: 0 failed`.
+4. The Output shows `PARITY parity`, `profiles`, `rosters`, `starters` and `sims` lines, each with `0 failed`, then `PARITY DONE: 0 failed`, then `TICKLOOP sims: ... 0 failed` (a game's own tick loop, see "Your own tick loop") and `ALL DONE: 0 failed`.
 5. Press **Play**. The RacingBotsServer Script races bots on the server and prints `RACE DONE` lines and `SAMPLE DONE`; look in ServerStorage.JacGameBrainOutput (switch the Explorer to the Server view) for TrainingLog, LastReplay and Memory_<id>.
 
 The test place's layout, which is also the recommended layout for a game:

@@ -272,6 +272,73 @@ func run_rosters(d: Dictionary) -> void:
 	for c in d["invalid"]:
 		close(JacRoster.check_roster(c["roster"]), c["problems"], "invalid roster %d" % n)
 		n += 1
+	# damaged saves: each refused with the reference's exact text, the team left exactly as it was
+	for e in d.get("restore_bad", []):
+		var bad: Dictionary = d["save"].duplicate(true)
+		var node = bad
+		var path: Array = e["path"]
+		for i in path.size() - 1:
+			node = node[path[i]]
+		var last = path[path.size() - 1]
+		if e.get("remove", false):
+			node.erase(last)
+		else:
+			node[last] = e.get("value")
+		var t2 := _team(d, d["roster"])
+		var before := JSON.stringify(t2.state(), "", true, true)
+		close(t2.restore(bad), e["problem"], "restore_bad %s" % e["name"])
+		check(JSON.stringify(t2.state(), "", true, true) == before, "restore_bad %s changed the team" % e["name"])
+	# one exact amount rule: whole_units and counted against every reference amount (counted compared exactly)
+	for e in d.get("amounts", []):
+		close(JacRoster.whole_units(e["amount"]), e["whole"], "whole_units(%s)" % str(e["amount"]))
+		check(JacRoster.counted(e["amount"]) == float(e["counted"]), "counted(%s) = %s, reference %s" % [
+			str(e["amount"]), str(JacRoster.counted(e["amount"])), str(e["counted"])])
+	# a team created with an explicit budget of 0 has no limit, and its save writes 0
+	if d.has("budget_zero"):
+		var t0 := JacRoster.new(d["roster"], d["models"], d["profiles"], {}, {}, {}, 0)
+		var s0: Dictionary = d["steps"][0]
+		var o0 := t0.step(float(s0["t"]), s0["obs"], s0["requests"])
+		close(o0["decisions"].size(), d["budget_zero"]["decisions"], "budget 0: decisions")
+		close(o0["overdue"].size(), d["budget_zero"]["overdue"], "budget 0: overdue")
+		close(t0.state()["budget"], d["budget_zero"]["state_budget"], "budget 0: state() budget")
+	# a bad budget given at creation leaves the team unusable with the reference's text (in problems); the largest
+	# budget, 1000000000, is accepted
+	for e in d.get("budget_bad", []):
+		var tb := JacRoster.new(d["roster"], d["models"], d["profiles"], {}, {}, {}, e["budget"])
+		close(tb.problems, [e["problem"]], "budget %s refused" % str(e["budget"]))
+		check(tb.slots.is_empty() and tb.budget == null, "budget %s reached no team" % str(e["budget"]))
+	if d.has("budget_bad"):
+		var tmax := JacRoster.new(d["roster"], d["models"], d["profiles"], {}, {}, {}, 1000000000)
+		check(tmax.problems.is_empty() and tmax.budget == 1000000000, "budget 1000000000 accepted")
+		close(tmax.state()["budget"], 1000000000, "budget 1000000000 saved")
+	# a save's budget of 0 means no limit: it restores as no limit and state() writes 0 again
+	var zb: Dictionary = d["save"].duplicate(true)
+	zb["budget"] = 0
+	var tz := _team(d, d["roster"])
+	close(tz.restore(zb), "", "restore budget 0")
+	check(tz.budget == null, "budget 0 restores as no limit")
+	close(tz.state()["budget"], 0, "state() writes budget 0 for no limit")
+	# scheduling on a sum of fractions: every 0.1 s, the due time after 0.2 is 0.1 + 0.2 = 0.30000000000000004, and
+	# every slot must still decide at 0.3
+	var fast: Dictionary = d["roster"].duplicate(true)
+	fast.erase("budget")
+	for sl2 in fast["slots"]:
+		sl2["every"] = 0.1
+	var ft := _team(d, fast)
+	var obs0: Dictionary = d["steps"][0]["obs"]
+	for tt in [0.0, 0.1, 0.2]:
+		ft.step(tt, obs0)
+	var o3 := ft.step(0.3, obs0)
+	var decided := []
+	for dd in o3["decisions"]:
+		decided.append(dd["slot"])
+	decided.sort()
+	var all_slots := []
+	for sl2 in fast["slots"]:
+		all_slots.append(sl2["slot"])
+	all_slots.sort()
+	close(decided, all_slots, "every slot decides at 0.3 (due 0.1 + 0.2)")
+	close(o3["overdue"].size(), 0, "nothing overdue at 0.3")
 
 # --- starters.json (the starter interpreter) -------------------------------------------------------------------
 

@@ -322,6 +322,116 @@ function Parity.rosters(J, f, yield)
 	for i, case in f.invalid do
 		compare(J, ctx, J.Roster.check(case.roster), case.problems, "invalid roster " .. (i - 1))
 	end
+	if yield then
+		yield()
+	end
+	-- a bad save (one field changed or removed) is refused with the reference's words and changes nothing
+	local function copyOf(v)
+		return J.jsonDecode(J.jsonEncode(v))
+	end
+	for _, case in f.restore_bad or {} do
+		local d = copyOf(f.save)
+		local node = d
+		for i = 1, #case.path - 1 do
+			node = node[case.path[i]]
+		end
+		-- "remove", or a value (a JSON null value decodes to nil: the same as removing it in Luau)
+		node[case.path[#case.path]] = if case.remove then nil else case.value
+		local t = newTeam(J, f)
+		local before = t:state()
+		local ok, err = pcall(function()
+			t:restore(d)
+		end)
+		note(ctx, not ok and err == case.problem, "bad save '" .. case.name .. "': got " .. tostring(if ok then "restored" else err)
+			.. ", want " .. case.problem)
+		compare(J, ctx, t:state(), before, "bad save '" .. case.name .. "' left the team unchanged")
+	end
+	-- absent current, due_since and memory are valid (budget is always written: see below)
+	for _, path in { { "slots", "red-general", "brain", "current" }, { "slots", "red-general", "due_since" },
+		{ "slots", "red-general", "memory" } } do
+		local d = copyOf(f.save)
+		local node = d
+		for i = 1, #path - 1 do
+			node = node[path[i]]
+		end
+		node[path[#path]] = nil
+		local ok, err = pcall(function()
+			newTeam(J, f):restore(d)
+		end)
+		note(ctx, ok, "a save without " .. table.concat(path, ".") .. " was refused: " .. tostring(err))
+	end
+	-- a save's budget of 0 means no limit: it restores as no limit, and state() then writes 0 again
+	do
+		local d = copyOf(f.save)
+		d.budget = 0
+		local t0 = newTeam(J, f)
+		local ok, err = pcall(function()
+			t0:restore(d)
+		end)
+		note(ctx, ok, "a save with budget 0 was refused: " .. tostring(err))
+		note(ctx, ok and t0.budget == nil, "budget 0 restores as no limit, got " .. tostring(t0.budget))
+		note(ctx, ok and t0:state().budget == 0, "state() after budget 0 writes " .. tostring(ok and t0:state().budget))
+		local capped = newTeam(J, f)
+		capped:restore(f.save)
+		note(ctx, capped.budget == f.save.budget and capped:state().budget == f.save.budget,
+			"a capped save restores its cap " .. tostring(f.save.budget))
+	end
+	-- one exact rule for amounts: whole_units and the counted amount, against the reference's list
+	for _, a in f.amounts or {} do
+		local whole, cnt = J.Roster.wholeUnits(a.amount), J.Roster.counted(a.amount)
+		note(ctx, whole == a.whole, string.format("whole_units(%.17g): got %s, want %s", a.amount, tostring(whole), tostring(a.whole)))
+		note(ctx, cnt == a.counted, string.format("counted(%.17g): got %.17g, want %.17g", a.amount, cnt, a.counted))
+	end
+	-- a bad explicit budget never makes a team: refused with the reference's words (after the runtime's prefix:
+	-- Luau's "<caller>:<line>: " position and "JacGameBrain: ")
+	for _, bb in f.budget_bad or {} do
+		local ok, err = pcall(function()
+			J.Team.new(f.roster, f.models, f.profiles, nil, nil, nil, bb.budget)
+		end)
+		local text = if ok then "created" else tostring(err)
+		local at = string.find(text, "JacGameBrain: ", 1, true)
+		local msg = if at then string.sub(text, at + #"JacGameBrain: ") else text
+		note(ctx, not ok and msg == bb.problem, string.format("budget %.17g: got %s, want %s", bb.budget, text, bb.problem))
+	end
+	if f.budget_bad then
+		local ok, err = pcall(function()
+			return J.Team.new(f.roster, f.models, f.profiles, nil, nil, nil, 1000000000)
+		end)
+		note(ctx, ok, "a budget of exactly 1000000000 was refused: " .. tostring(err))
+	end
+	-- a team created with an explicit budget of 0 has no limit, like a restored save with budget 0
+	if f.budget_zero then
+		local bz = J.Team.new(f.roster, f.models, f.profiles, nil, nil, nil, 0)
+		local st = f.steps[1]
+		local out0 = bz:step(st.t, st.obs, st.requests)
+		compare(J, ctx, #out0.decisions, f.budget_zero.decisions, "budget 0: decisions")
+		compare(J, ctx, #out0.overdue, f.budget_zero.overdue, "budget 0: overdue")
+		compare(J, ctx, bz:state().budget, f.budget_zero.state_budget, "budget 0: state() budget")
+	end
+	-- scheduling with the time tolerance: every 0.1 s, so the due time after the step at 0.2 is 0.1 + 0.2
+	local tight = copyOf(f.roster)
+	tight.budget = nil
+	for _, sl in tight.slots do
+		sl.every = 0.1
+	end
+	local tt = newTeam(J, f, tight)
+	local obs0 = f.steps[1].obs
+	for _, t in { 0.0, 0.1, 0.2 } do
+		tt:step(t, obs0)
+	end
+	local out = tt:step(0.3, obs0)
+	local decided = {}
+	for _, dd in out.decisions do
+		decided[dd.slot] = true
+	end
+	local missing = {}
+	for _, sl in tight.slots do
+		if not decided[sl.slot] then
+			table.insert(missing, sl.slot)
+		end
+	end
+	note(ctx, #missing == 0 and #out.overdue == 0, "every slot decides at 0.3 (due 0.1 + 0.2); not deciding: "
+		.. table.concat(missing, ", "))
 	return ctx
 end
 

@@ -46,6 +46,11 @@ constexpr uint64_t RngM = 2147483647ULL;  // 2^31 - 1
 constexpr double PaceBase = 1200.0;
 constexpr size_t StoryMax = 64;
 constexpr long long ResourceUnits = 1000000;
+// The largest amount, per-step limit and budget: every runtime counts it exactly.
+constexpr double ResourceLimit = 1000000000.0;
+// Times are compared with this tolerance (one billionth of a second), in every runtime, so a due time that is a sum
+// of fractions (0.1 + 0.2) does not slip one step past the moment it was meant for.
+constexpr double TimeEps = 1e-9;
 constexpr double DirectiveMax = 0.25;
 
 // Every problem the runtime reports (an unusable model, profile, roster or specification, bad features).
@@ -238,6 +243,7 @@ public:
 
 private:
 	Value Forced(const Value& Features, double Now, const StringList* Allowed);
+	void LookAtUnlock();
 	std::string PickOpening(const std::map<std::string, double>& Scores, const StringList& Pool);
 	std::string Sample(const std::map<std::string, double>& Scores, const StringList& Pool, double Temp);
 	std::string Weighted(const StringList& Pool, const std::map<std::string, double>& Util, double Temp);
@@ -256,6 +262,10 @@ private:
 
 JACGAMEBRAIN_API StringList CheckRoster(const Value& Roster);
 JACGAMEBRAIN_API long long Units(double V);
+// An amount as it is counted: the nearest whole number of millionths (what a grant reports and the budget spends).
+JACGAMEBRAIN_API double Counted(double V);
+// Whether an amount is a whole number of millionths, give or take one step of floating-point noise.
+JACGAMEBRAIN_API bool WholeUnits(double V);
 JACGAMEBRAIN_API std::string RequestProblem(const Value& Rq);
 
 struct JACGAMEBRAIN_API TeamInputs
@@ -345,6 +355,12 @@ public:
 
 	double Ev(const Value& E, int I);
 	Value Observe(int I, int K = 0);
+	// What agent K of side I sees, exactly as the match runner gives it: the side's observations (evaluated once per side
+	// per tick) and, in a starter with team_features and more than one agent per side, mate_<option> for every option:
+	// how many teammates hold it, counting this tick's choice (in ThisTick) for teammates before K and last tick's
+	// submitted choice for teammates after K. ThisTick holds the choices made so far this tick (the map given to Step).
+	Value ObserveAgent(int I, int K, const Choices& ThisTick);
+	bool TeamFeatures() const;
 	StringList Allowed(int I, int K, const StringList& Taken);
 	std::vector<int> Acting() const;
 	bool Step(const Choices& In);
@@ -381,6 +397,10 @@ private:
 	std::vector<std::vector<std::map<std::string, long long>>> Cooldown;
 	std::vector<std::vector<std::string>> Choice;   // "" when none
 	std::vector<std::pair<std::string, long long>> Events;
+	std::vector<std::vector<std::string>> LastChoice;  // per seat, the choice submitted the last time its side acted ("" none)
+	std::vector<Value> ObsCache;                       // per side, this tick's observations for ObserveAgent
+	std::vector<long long> ObsCacheAt;                 // the step count ObsCache was taken at (-1 none)
+	long long Steps = 0;
 };
 
 // Built-in starters (the seven sample specifications and their sample models, compiled into the plugin).

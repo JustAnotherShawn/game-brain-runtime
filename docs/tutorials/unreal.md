@@ -1,7 +1,8 @@
 # Tutorial: a bot with receipts in Unreal Engine 5
 
-You will build the tutorial race (see [README.md](README.md)) as one C++ actor: two cars, a brain that chooses the
-bot's plan every second, and its receipts shown on a text in the level and in the Output Log. Then you will change the
+You will build the tutorial race (see [README.md](README.md)) as one C++ actor with two cars.
+The game checks the bot's plan once per tick. A receipt appears in the level and in the Output Log
+for the opening choice and each change. Then you will change the
 bot's personality and difficulty, write a match log for training, and swap in a model you trained yourself.
 
 The finished code is in `unreal/examples/TutorialBot/`. Compare with it whenever your result differs.
@@ -145,9 +146,9 @@ LogTutorialRace: Display: RECEIPT t=21 changes to Push (rates it 42% against 30%
 LogTutorialRace: Display: RESULT seed=1 winner=rival length=27 bot=1.017 rival=1.022
 ```
 
-These are the same decisions the race makes in Godot, Roblox and Unity: the same model, personality, difficulty, seed
-and features give the same choices in every runtime. Between the receipts, the text shows why the Aggressor kept
-pushing, for example `keeps its plan: current_is_best`.
+The Aggressor switches from Push to Overtake at t=18 while it is still raining, then returns to Push
+at t=21. The other runtimes agree on this example. Between receipts, the text shows why the bot kept
+its plan, for example `keeps its plan: current_is_best`.
 
 Set **Seconds Per Tick** in the Details panel to 0.25 for a faster race.
 
@@ -163,7 +164,7 @@ RECEIPT t=0 opens with Cruise (rates its chances at 43%)
 RESULT seed=1 winner=rival length=29 bot=0.989 rival=1.009
 ```
 
-Personality `rival`, difficulty `hard`: the bot defends through the rain, then pushes for the line, and wins.
+With `rival` on `hard`, the bot switches to Defend at t=12, Cruise at t=19 and Push at t=22. It wins.
 
 ```text
 RECEIPT t=0 opens with Overtake (rates its chances at 56%)

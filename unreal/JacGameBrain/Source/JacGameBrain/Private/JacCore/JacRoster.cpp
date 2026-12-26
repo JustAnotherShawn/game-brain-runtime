@@ -13,6 +13,21 @@ static bool IsWholeNumber(const Value& V)
 	return V.IsIntLiteral();
 }
 
+// An amount as it is counted: the nearest whole number of millionths. A grant reports this value, so what is granted and
+// what is taken from the budget are the same number.
+double Counted(double V)
+{
+	return std::floor(V * static_cast<double>(ResourceUnits) + 0.5) / static_cast<double>(ResourceUnits);
+}
+
+// Whether an amount is a whole number of millionths, give or take one step of floating-point noise (0.1 + 0.2 counts
+// as 0.3; a value three steps away, such as 999999999.9999996, does not). Anything finer is refused: it could not be
+// granted as asked.
+bool WholeUnits(double V)
+{
+	return std::fabs(V - Counted(V)) <= std::fabs(V) * 2.5e-16;
+}
+
 StringList CheckRoster(const Value& Roster)
 {
 	StringList Out;
@@ -61,9 +76,9 @@ StringList CheckRoster(const Value& Roster)
 			Out.push_back("slot " + Sid + ": seed must be a whole number");
 		}
 	}
-	if (Roster.Has("budget") && !Roster["budget"].IsNull() && (!IsWholeNumber(Roster["budget"]) || Roster["budget"].Num() < 1))
+	if (Roster.Has("budget") && !Roster["budget"].IsNull() && (!IsWholeNumber(Roster["budget"]) || Roster["budget"].Num() < 1 || Roster["budget"].Num() > ResourceLimit))
 	{
-		Out.push_back("budget must be a whole number, 1 or more");
+		Out.push_back("budget must be a whole number from 1 to 1000000000");
 	}
 	const Value& Res = Roster.Get("resources", Value::MakeObject());
 	if (!Res.IsNull() && !Res.IsObject())
@@ -78,9 +93,13 @@ StringList CheckRoster(const Value& Roster)
 		{
 			const Value& V = Res[K];
 			const Value& Ps = V.IsObject() ? V["per_step"] : Value::NullValue();
-			if (!Ps.IsFinite() || Ps.Num() < 0)
+			if (!Ps.IsFinite() || Ps.Num() < 0 || Ps.Num() > ResourceLimit)
 			{
-				Out.push_back("resource " + K + ": per_step must be a number, 0 or more");
+				Out.push_back("resource " + K + ": per_step must be a number from 0 to 1000000000");
+			}
+			else if (!WholeUnits(Ps.Num()))
+			{
+				Out.push_back("resource " + K + ": per_step must be a whole number of millionths");
 			}
 		}
 	}
@@ -229,6 +248,10 @@ std::string RequestProblem(const Value& Rq)
 	{
 		return "invalid_amount";
 	}
+	if (!WholeUnits(A.Num()))
+	{
+		return "invalid_amount";
+	}
 	const Value& P = Rq.Get("priority", Value(0));
 	if (!P.IsFinite() || P.Num() < 0)
 	{
@@ -245,7 +268,16 @@ Team::Team(const Value& InRoster, const TeamInputs& Inputs, const Value& Budget)
 		throw Error("unusable roster: " + JoinStrings(Problems, "; "));
 	}
 	Roster = InRoster;
-	BudgetV = !Budget.IsNull() ? Budget : InRoster["budget"];
+	// an explicit budget is a whole number from 0 to ResourceLimit (0 means no limit); anything else creates no team
+	if (!Budget.IsNull() && !(Budget.IsFinite() && std::floor(Budget.Num()) == Budget.Num() && Budget.Num() >= 0.0 && Budget.Num() <= ResourceLimit))
+	{
+		throw Error("budget must be a whole number from 0 to 1000000000 (0 means no limit)");
+	}
+	BudgetV = !Budget.IsNull() ? Value::Integer(static_cast<long long>(Budget.Num())) : InRoster["budget"];
+	if (BudgetV.IsNumber() && BudgetV.Num() == 0.0)
+	{
+		BudgetV = Value();  // an explicit 0 means no limit, here as in a save
+	}
 	long long Seed = static_cast<long long>(InRoster.Get("seed", Value(1)).Num());
 	for (const Value& S : InRoster["slots"].Elements())
 	{
@@ -464,7 +496,7 @@ Value Team::Step(double Now, const Value& InObs, const Value& Requests)
 		{
 			ForcedList.push_back(Sid);
 		}
-		else if (Now >= St.Next)
+		else if (Now + TimeEps >= St.Next)
 		{
 			if (!St.HasDue)
 			{
@@ -600,7 +632,9 @@ void Team::Grant(const Value& Requests, Value& Grants, Value& Refused) const
 		else if (V.Amount <= L->second)
 		{
 			L->second -= V.Amount;
-			Grants.Push(Rq);
+			Value G = Rq;
+			G.Set("amount", Value(static_cast<double>(V.Amount) / static_cast<double>(ResourceUnits)));  // the counted amount
+			Grants.Push(G);
 		}
 		else
 		{
@@ -617,7 +651,8 @@ Value Team::State() const
 	Value O = Value::MakeObject();
 	O.Set("format", Value(TeamStateFormat));
 	O.Set("t", Value(T));
-	O.Set("budget", BudgetV);
+	// budget is always written: 0 means no limit, so a save that lost the field is refused, never uncapped
+	O.Set("budget", BudgetV.IsNull() ? Value::Integer(0) : BudgetV);
 	O.Set("binding", Binding);
 	Value S = Value::MakeObject();
 	for (const auto& Kv : Slots)
@@ -636,14 +671,22 @@ Value Team::State() const
 
 namespace
 {
-// What is wrong with one slot's saved record, or "".
+// The reference's _whole: a finite number with no fraction (5.0 counts, as in Python).
+bool SaveWhole(const Value& V)
+{
+	return V.IsFinite() && std::floor(V.Num()) == V.Num();
+}
+
+// What is wrong with one slot's saved record, or "" (the same checks, in the same order, as the reference's
+// _slot_problem). A save always has next and the brain's last_switch, next_think, rng and story; current, due_since
+// and memory may be absent or null.
 std::string SlotProblem(const Value& S)
 {
 	if (!S.IsObject())
 	{
 		return "the record is not an object";
 	}
-	if (S.Has("next") && !S["next"].IsFinite())
+	if (!S["next"].IsFinite())
 	{
 		return "next is not a number";
 	}
@@ -660,29 +703,27 @@ std::string SlotProblem(const Value& S)
 	{
 		return "the brain's current option is not text";
 	}
-	for (const char* K : {"last_switch", "next_think"})
+	if (!B["last_switch"].IsFinite())
 	{
-		if (!B[K].IsNull() && !B[K].IsFinite())
-		{
-			return std::string("the brain's ") + K + " is not a number";
-		}
+		return "the brain's last_switch is not a number";
 	}
-	if (!B["rng"].IsNull() && !(IsWholeNumber(B["rng"]) && B["rng"].Num() >= 0.0))
+	if (!B["next_think"].IsFinite())
 	{
-		return "the brain's rng is not a whole number, 0 or more";
+		return "the brain's next_think is not a number";
 	}
-	if (!B["story"].IsNull())
+	if (!(SaveWhole(B["rng"]) && B["rng"].Num() >= 1.0 && B["rng"].Num() < static_cast<double>(RngM)))
 	{
-		if (!B["story"].IsArray())
+		return "the brain's rng is not a whole number from 1 to 2147483646";
+	}
+	if (!B["story"].IsArray())
+	{
+		return "the brain's story is not a list";
+	}
+	for (const Value& E : B["story"].Elements())
+	{
+		if (!E.IsObject())
 		{
-			return "the brain's story is not a list";
-		}
-		for (const Value& E : B["story"].Elements())
-		{
-			if (!E.IsObject())
-			{
-				return "the brain's story has an entry that is not an object";
-			}
+			return "the brain's story has an entry that is not an object";
 		}
 	}
 	const Value& M = S["memory"];
@@ -692,7 +733,7 @@ std::string SlotProblem(const Value& S)
 		{
 			return "memory is not an object";
 		}
-		if (!M["matches"].IsNull() && !(IsWholeNumber(M["matches"]) && M["matches"].Num() >= 0.0))
+		if (!M["matches"].IsNull() && !(SaveWhole(M["matches"]) && M["matches"].Num() >= 0.0))
 		{
 			return "memory matches is not a whole number";
 		}
@@ -704,9 +745,10 @@ std::string SlotProblem(const Value& S)
 			}
 			for (const std::string& K : M["traits"].Keys())
 			{
-				if (!M["traits"][K].IsNull() && !M["traits"][K].IsFinite())
+				const Value& Tv = M["traits"][K];
+				if (!(Tv.IsFinite() && Tv.Num() >= 0.0 && Tv.Num() <= 1.0))
 				{
-					return "memory trait " + K + " is not a number";
+					return "a memory trait is not a number from 0 to 1";
 				}
 			}
 		}
@@ -753,15 +795,15 @@ std::string Team::RestoreProblem(const Value& D) const
 		return "the save was made with other versions of this team's models, personalities or memories";
 	}
 	// every field a restore reads is checked first, so a bad save is refused whole and changes nothing
-	if (D.Has("t") && !D["t"].IsFinite())
+	if (!D["t"].IsFinite())
 	{
 		return "the save's time is not a number";
 	}
-	if (!D["budget"].IsNull() && !(IsWholeNumber(D["budget"]) && D["budget"].Num() >= 1.0))
+	if (!(SaveWhole(D["budget"]) && D["budget"].Num() >= 0.0 && D["budget"].Num() <= ResourceLimit))
 	{
-		return "the save's budget must be a whole number, 1 or more";
+		return "the save's budget is not a whole number from 0 to 1000000000 (0 means no limit)";
 	}
-	for (const std::string& Sid : D["slots"].Keys())
+	for (const std::string& Sid : Saved)  // sorted, as the reference walks them
 	{
 		std::string Why = SlotProblem(D["slots"][Sid]);
 		if (!Why.empty())
@@ -788,7 +830,8 @@ void Team::Restore(const Value& D)
 	T = D.Get("t", Value(0.0)).Num();
 	if (!BudgetGiven)
 	{
-		BudgetV = D["budget"];
+		const long long B = static_cast<long long>(D["budget"].Num());
+		BudgetV = B == 0 ? Value() : Value::Integer(B);  // 0 restores as no limit
 	}
 	const Value& S = D["slots"];
 	for (size_t I = 0; I < S.Keys().size(); ++I)

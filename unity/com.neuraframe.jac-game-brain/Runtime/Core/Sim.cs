@@ -187,8 +187,6 @@ namespace NeuraFrame.JacGameBrain
                 usage[s] = new Dictionary<string, int>();
                 history[s] = new List<string>();
             }
-            bool teamFeatures = Json.Truthy(spec.Get("team_features", false)) && aps > 1;
-            var last = new string[nSlots];
             var turns = new int[nSlots];
             var fizzled = new int[nSlots];
             int n = 0;
@@ -201,28 +199,13 @@ namespace NeuraFrame.JacGameBrain
                 var inputs = new JsonObject();
                 foreach (int i in acting)
                 {
-                    var sideFeats = m.Observe(i);
                     var taken = new List<string>();
-                    var nowRoles = new string[aps];
                     for (int k = 0; k < aps; k++)
                     {
                         var allowed = m.Allowed(i, k, taken);
                         int slot = i * aps + k;
-                        var feats = new JsonObject(sideFeats);
-                        if (teamFeatures)
-                        {
-                            foreach (var o in ids)
-                            {
-                                int c = 0;
-                                for (int j = 0; j < aps; j++)
-                                {
-                                    if (j == k) continue;
-                                    string role = j < k ? nowRoles[j] : last[i * aps + j];
-                                    if (role == o) c++;
-                                }
-                                feats["mate_" + o] = (double)c;
-                            }
-                        }
+                        // the side's observations plus, for team starters, mate_<option> counts (StarterMatch.ObserveAgent)
+                        var feats = m.ObserveAgent(i, k, choices);
                         if (record)
                         {
                             var inp = new JsonObject();
@@ -280,7 +263,6 @@ namespace NeuraFrame.JacGameBrain
                             int u;
                             usage[slot].TryGetValue(pick, out u);
                             usage[slot][pick] = u + 1;
-                            nowRoles[k] = pick;
                             if (exclusive.Contains(pick)) taken.Add(pick);
                             choices[new KeyValuePair<int, int>(i, k)] = pick;
                         }
@@ -296,11 +278,6 @@ namespace NeuraFrame.JacGameBrain
                             pending.Add(new PendingRow { Slot = slot, I = i, K = k, Row = row });
                         }
                         turns[slot]++;
-                    }
-                    for (int k = 0; k < aps; k++)
-                    {
-                        string c;
-                        last[i * aps + k] = choices.TryGetValue(new KeyValuePair<int, int>(i, k), out c) ? c : null;
                     }
                 }
                 double tChoice = m.T;
